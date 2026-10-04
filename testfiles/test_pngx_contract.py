@@ -63,7 +63,7 @@ class PngxContract(unittest.TestCase):
 
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("pngx 0.11.1 or later is required; found 0.11.0", result.stderr)
-        self.assertFalse(self.log.exists())
+        self.assertEqual(self.log.read_text(encoding="utf-8").splitlines(), ["version"])
         self.assertFalse((self.work / "build/paperlessngx-map.tex").exists())
 
     def test_download_contract_uses_explicit_output_and_json_errors(self):
@@ -73,6 +73,7 @@ class PngxContract(unittest.TestCase):
         self.assertEqual(
             self.log.read_text(encoding="utf-8").splitlines(),
             [
+                "version",
                 "PNGX_JSON_ERRORS=1 documents download 1339 --file "
                 "build/paperlessngx-cache/1339.pdf"
             ],

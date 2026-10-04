@@ -58,6 +58,17 @@ For a separate TeX project, copy this repository's `latexmkrc` into that
 project and set `PAPERLESSNGX_ROOT` to this checkout's path before running
 `latexmk`.
 
+The default auxiliary/build directory is `build/`. To move all intermediate
+files, the resolver cache and the map to another directory, configure both
+latexmk output and auxiliary directories, for example:
+
+```sh
+latexmk -outdir=artifacts -auxdir=artifacts document.tex
+```
+
+The resolver runs only when attachment references are found; a document
+without references does not invoke `pngx` or create Paperless cache/map files.
+
 ## Development
 
 The canonical development environment is the VS Code Dev Container.

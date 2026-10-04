@@ -2,6 +2,9 @@
 set -euo pipefail
 
 if [[ $# -eq 1 && "$1" == --version ]]; then
+  if [[ -n "${PNGX_CALL_LOG:-}" ]]; then
+    printf 'version\n' >>"$PNGX_CALL_LOG"
+  fi
   printf 'pngx %s\n' "${PNGX_FIXTURE_VERSION:-0.11.1}"
   exit 0
 fi
