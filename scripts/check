@@ -4,10 +4,12 @@ cd "$(dirname "$0")/.."
 
 for script in scripts/*; do
   [[ -f "$script" ]] || continue
-  bash -n "$script"
+  IFS= read -r shebang <"$script"
+  [[ "$shebang" == '#!/usr/bin/env bash' ]] && bash -n "$script"
 done
 
 python3 testfiles/test_devcontainer.py
+python3 testfiles/test_attachment_integration.py
 
 l3build check
 ./scripts/smoke-tex

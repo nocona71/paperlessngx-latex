@@ -1,4 +1,13 @@
-# Reserved for the paperlessngx latexmk integration.
-# The P0 MVP will wire the resolver in here without requiring shell-escape.
+use Cwd qw(abs_path);
+use File::Basename qw(dirname);
+
+my $paperlessngx_root = abs_path(dirname(__FILE__) . "/..");
+my $paperlessngx_compile = "$paperlessngx_root/scripts/paperlessngx-compile";
+
+$pdflatex = "'$paperlessngx_compile' pdflatex %O %S";
+$lualatex = "'$paperlessngx_compile' lualatex %O %S";
+$xelatex = "'$paperlessngx_compile' xelatex %O %S";
+$pdf_mode = 1;
+
 $out_dir = 'build';
 $aux_dir = 'build';

@@ -18,8 +18,15 @@ pngx
 Paperless-ngx
 ```
 
-The resolver prepares local files and a generated mapping before TeX needs them.
-`paperlessngx.sty` consumes only local files.
+The latexmk compiler wrapper invokes the resolver before each TeX engine run.
+The resolver scans the root source and its `\input`/`\include` files, downloads
+each referenced current document through `pngx documents download`, and writes
+the generated mapping and cached PDFs below `build/`. `paperlessngx.sty`
+consumes only that local mapping and the local files.
+
+The `latexmkrc` project configuration enables this flow with a normal
+`latexmk document.tex` command. TeX itself does not access the network, start
+processes, or require shell escape.
 
 ## State model
 

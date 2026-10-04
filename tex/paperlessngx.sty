@@ -4,8 +4,14 @@
 \RequirePackage{pdfpages}
 \RequirePackage{xparse}
 
-\NewDocumentCommand{\paperlessattachment}{O{pages=-} m g}{%
-  \PackageError{paperlessngx}%
-    {Paperless attachment resolution is not implemented yet}%
-    {This repository is at bootstrap stage. Implement the P0 end-to-end MVP first.}%
+\InputIfFileExists{build/paperlessngx-map.tex}{}{}
+
+\NewDocumentCommand{\paperlessattachment}{O{pages=-} m}{%
+  \ifcsname paperlessngx.file.#2\endcsname
+    \includepdf[#1]{\csname paperlessngx.file.#2\endcsname}%
+  \else
+    \PackageError{paperlessngx}%
+      {No local file was resolved for Paperless document #2}%
+      {Build with latexmk and ensure pngx is installed and configured.}%
+  \fi
 }

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -lt 2 ]]; then
+  echo "usage: paperlessngx-compile <engine> <engine-arguments...>" >&2
+  exit 2
+fi
+
+engine="$1"
+shift
+source_file=""
+for argument in "$@"; do
+  if [[ "$argument" == *.tex ]]; then
+    source_file="$argument"
+  fi
+done
+
+if [[ -z "$source_file" ]]; then
+  echo "paperlessngx: could not identify the TeX source passed by latexmk" >&2
+  exit 2
+fi
+
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+perl "$script_dir/paperlessngx-resolve" "$source_file"
+exec "$engine" "$@"

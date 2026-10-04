@@ -1,4 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
-echo "fixture pngx: scenario not implemented" >&2
-exit 64
+
+if [[ $# -ne 5 || "$1" != documents || "$2" != download || "$4" != --file ]]; then
+  echo "fixture pngx: expected documents download <id> --file <path>" >&2
+  exit 64
+fi
+
+if [[ -n "${PNGX_CALL_LOG:-}" ]]; then
+  printf '%s\n' "$3" >>"$PNGX_CALL_LOG"
+fi
+
+if [[ "$3" != 1339 || -z "${PAPERLESSNGX_FIXTURE_PDF:-}" ]]; then
+  echo "fixture pngx: unexpected document ID or missing PDF fixture" >&2
+  exit 64
+fi
+
+cp "$PAPERLESSNGX_FIXTURE_PDF" "$5"

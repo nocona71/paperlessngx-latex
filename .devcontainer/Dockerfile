@@ -20,6 +20,7 @@ RUN apt-get update \
         jq \
         latexmk \
         make \
+        poppler-utils \
         python3 \
         shellcheck \
         texlive-extra-utils \

@@ -11,24 +11,29 @@
 
 \section{Status}
 
-This package is currently in bootstrap/pre-MVP development.
+The MVP supports including the current PDF for a Paperless-ngx document ID.
+Version pinning and lockfiles are not implemented.
 
 \section{Goal}
 
-\texttt{paperlessngx} will allow LaTeX documents to include PDFs stored in
-Paperless-ngx by document ID while keeping network and process execution outside
-TeX itself.
+\texttt{paperlessngx} will allow LaTeX documents to include PDFs stored in Paperless-ngx by document ID.
+The build-time resolver uses \texttt{pngx}; TeX reads only the locally
+downloaded PDF and generated mapping.
 
-\section{Planned interface}
+\section{Usage}
 
 \begin{verbatim}
 \usepackage{paperlessngx}
 \paperlessattachment{1339}
 \paperlessattachment[pages=1-2]{1339}
-\paperlessattachment{1339}{1654} % planned explicit version
 \end{verbatim}
 
-See the repository documentation for architecture decisions and the development
-roadmap.
+Install and configure \texttt{pngx} 0.11.1 or later, then run
+\texttt{latexmk document.tex} from this repository checkout. For a separate
+document project, copy the supplied \texttt{latexmkrc} and set
+\texttt{PAPERLESSNGX\_ROOT} to the checkout path. The resolver downloads
+attachments to the disposable
+\texttt{build/} directory before TeX runs. TeX itself performs no network access
+and does not require shell escape.
 
 \end{document}

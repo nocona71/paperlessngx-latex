@@ -2,7 +2,7 @@
 
 A LaTeX/CTAN package for attaching documents stored in Paperless-ngx.
 
-> Status: bootstrap / pre-MVP.
+> Status: MVP implementation in progress.
 
 The intended user-facing API is deliberately small:
 
@@ -16,7 +16,7 @@ Hello.
 \end{document}
 ```
 
-The first MVP resolves the current document through [`pngx`](https://github.com/lukasmalkmus/pngx), downloads it outside TeX, and includes it with `pdfpages`. Paperless file-version pinning is planned immediately after the MVP.
+The MVP resolves current documents through [`pngx`](https://github.com/lukasmalkmus/pngx), downloads them outside TeX, and includes them with `pdfpages`. Paperless file-version pinning is planned immediately after the MVP.
 
 ## Architecture
 
@@ -37,6 +37,26 @@ paperlessngx.sty -> pdfpages
 ```
 
 TeX itself must not access the network and must not require `--shell-escape`.
+
+## Build an attachment
+
+Install `pngx` (version 0.11.1 or later) and configure it once with
+`pngx auth login`. From this repository checkout, run:
+
+```sh
+latexmk document.tex
+```
+
+The included `latexmkrc` invokes the resolver before each TeX engine run. It
+downloads referenced documents to `build/paperlessngx-cache/`, writes the
+disposable `build/paperlessngx-map.tex` mapping, and lets `pdfpages` include the
+local PDFs. Neither TeX nor the LaTeX package contacts Paperless-ngx or invokes
+external programs. Re-run latexmk when you want to refresh attachments to their
+current Paperless versions.
+
+For a separate TeX project, copy this repository's `latexmkrc` into that
+project and set `PAPERLESSNGX_ROOT` to this checkout's path before running
+`latexmk`.
 
 ## Development
 
