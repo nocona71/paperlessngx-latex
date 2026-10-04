@@ -4,7 +4,7 @@
 \RequirePackage{pdfpages}
 \RequirePackage{xparse}
 
-\InputIfFileExists{build/paperlessngx-map.tex}{}{}
+\InputIfFileExists{paperlessngx-map.tex}{}{}
 
 \NewDocumentCommand{\paperlessattachment}{O{pages=-} m}{%
   \ifcsname paperlessngx.file.#2\endcsname
