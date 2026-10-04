@@ -69,6 +69,11 @@ latexmk -outdir=artifacts -auxdir=artifacts document.tex
 The resolver runs only when attachment references are found; a document
 without references does not invoke `pngx` or create Paperless cache/map files.
 
+For the opt-in real-server installation and smoke-test walkthrough, see
+[docs/manual-smoke-test.md](docs/manual-smoke-test.md). The example `.env`
+contains only the server URL and document ID; `pngx auth login` prompts for the
+token separately.
+
 ## Development
 
 The canonical development environment is the VS Code Dev Container.

@@ -6,11 +6,19 @@ ARG PNGX_VERSION=0.11.1
 # can create their parent directories as root, preventing VS Code from starting.
 RUN mkdir -p /home/vscode/.bash-history \
         /home/vscode/.vscode-server/data/User \
+        /home/vscode/.vscode-server/data/agentSessionData \
+        /home/vscode/.copilot/chats \
+        /home/vscode/.copilot/session-state \
         /home/vscode/.config/gh \
+        /home/vscode/.config/pngx \
         /home/vscode/.ssh \
     && chown -R vscode:vscode /home/vscode/.bash-history \
-        /home/vscode/.vscode-server /home/vscode/.config /home/vscode/.ssh \
-    && chmod 700 /home/vscode/.config/gh /home/vscode/.ssh
+        /home/vscode/.vscode-server /home/vscode/.copilot \
+        /home/vscode/.config /home/vscode/.ssh \
+    && chmod 700 /home/vscode/.config/gh /home/vscode/.config/pngx /home/vscode/.ssh
+
+RUN printf '\nshopt -s histappend\nPROMPT_COMMAND="history -a${PROMPT_COMMAND:+; $PROMPT_COMMAND}"\n' \
+    >> /home/vscode/.bashrc
 
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \

@@ -12,7 +12,11 @@
   "mounts": [
     "source=paperlessngx-bash-history,target=/home/vscode/.bash-history,type=volume",
     "source=paperlessngx-vscode-user-data,target=/home/vscode/.vscode-server/data/User,type=volume",
+    "source=paperlessngx-copilot-sessions,target=/home/vscode/.vscode-server/data/agentSessionData,type=volume",
+    "source=paperlessngx-copilot-chats,target=/home/vscode/.copilot/chats,type=volume",
+    "source=paperlessngx-copilot-session-state,target=/home/vscode/.copilot/session-state,type=volume",
     "source=paperlessngx-gh-config,target=/home/vscode/.config/gh,type=volume",
+    "source=paperlessngx-pngx-config,target=/home/vscode/.config/pngx,type=volume",
     "source=paperlessngx-ssh,target=/home/vscode/.ssh,type=volume"
   ],
   "customizations": {
@@ -25,7 +29,7 @@
     }
   },
   "remoteUser": "vscode",
-  "postCreateCommand": "sudo chown -R vscode:vscode /home/vscode/.config/gh /home/vscode/.ssh && chmod 700 /home/vscode/.config/gh /home/vscode/.ssh && make check",
+  "postCreateCommand": "sudo chown -R vscode:vscode /home/vscode/.config/gh /home/vscode/.config/pngx /home/vscode/.ssh && chmod 700 /home/vscode/.config/gh /home/vscode/.config/pngx /home/vscode/.ssh && make check",
   "remoteEnv": {
     "HISTFILE": "/home/vscode/.bash-history/history"
   }
