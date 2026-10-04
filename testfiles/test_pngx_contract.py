@@ -86,12 +86,20 @@ class PngxContract(unittest.TestCase):
             (self.work / "build/paperlessngx-map.tex").read_text(encoding="utf-8"),
         )
 
-    def test_structured_pngx_error_is_forwarded_and_exit_code_propagated(self):
-        result = self.run_resolver(PNGX_FIXTURE_MODE="download-error")
+    def test_missing_document_error_is_forwarded_and_exit_code_propagated(self):
+        result = self.run_resolver(PNGX_FIXTURE_MODE="missing-document")
 
         self.assertEqual(result.returncode, 3, result.stderr)
         self.assertIn('{"error":"Document not found","code":"not_found"}', result.stderr)
         self.assertIn("exit status 3", result.stderr)
+        self.assertFalse((self.work / "build/paperlessngx-map.tex").exists())
+
+    def test_failed_download_error_is_forwarded_and_exit_code_propagated(self):
+        result = self.run_resolver(PNGX_FIXTURE_MODE="download-failure")
+
+        self.assertEqual(result.returncode, 4, result.stderr)
+        self.assertIn('{"error":"Connection failed","code":"network_error"}', result.stderr)
+        self.assertIn("exit status 4", result.stderr)
         self.assertFalse((self.work / "build/paperlessngx-map.tex").exists())
 
     def test_zero_exit_without_pdf_is_rejected(self):
