@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+for script in scripts/*; do
+  [[ -f "$script" ]] || continue
+  bash -n "$script"
+done
+
+python3 testfiles/test_devcontainer.py
+
+l3build check
+./scripts/smoke-tex

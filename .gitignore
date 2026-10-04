@@ -1,0 +1,18 @@
+# TeX / l3build
+build/
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.xdv
+
+# paperlessngx generated state
+*.paperless-map
+
+# Local environment
+.env
+.DS_Store
+.vscode/

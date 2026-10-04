@@ -1,0 +1,18 @@
+module = "paperlessngx"
+
+sourcefiledir = "tex"
+docfiledir = "doc"
+testfiledir = "testfiles"
+supportdir = "support"
+
+installfiles = { "paperlessngx.sty" }
+typesetfiles = { "paperlessngx-doc.tex" }
+
+checkengines = { "pdftex", "luatex", "xetex" }
+checkruns = 1
+
+textfiles = {
+  "README.md",
+  "CHANGELOG.md",
+  "LICENSE"
+}

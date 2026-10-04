@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if ! command -v gh >/dev/null 2>&1; then
+  echo "error: GitHub CLI (gh) is required" >&2
+  exit 1
+fi
+
+gh auth status >/dev/null
+
+repo="nocona71/paperlessngx-latex"
+
+if gh repo view "$repo" >/dev/null 2>&1; then
+  echo "error: $repo already exists; refusing one-time repository bootstrap" >&2
+  exit 1
+fi
+
+if git remote get-url origin >/dev/null 2>&1; then
+  echo "error: origin already exists; refusing one-time repository bootstrap" >&2
+  exit 1
+fi
+
+gh repo create "$repo" \
+  --public \
+  --description "CTAN LaTeX package to attach documents stored in Paperless-ngx" \
+  --source=. \
+  --remote=origin \
+  --push
+
+./scripts/bootstrap-issues
+
+echo "Published https://github.com/$repo"

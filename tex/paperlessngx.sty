@@ -1,0 +1,11 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{paperlessngx}[2026/10/04 v0.0.0 Paperless-ngx attachments]
+
+\RequirePackage{pdfpages}
+\RequirePackage{xparse}
+
+\NewDocumentCommand{\paperlessattachment}{O{pages=-} m g}{%
+  \PackageError{paperlessngx}%
+    {Paperless attachment resolution is not implemented yet}%
+    {This repository is at bootstrap stage. Implement the P0 end-to-end MVP first.}%
+}

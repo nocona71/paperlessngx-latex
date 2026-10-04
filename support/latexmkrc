@@ -1,0 +1,4 @@
+# Reserved for the paperlessngx latexmk integration.
+# The P0 MVP will wire the resolver in here without requiring shell-escape.
+$out_dir = 'build';
+$aux_dir = 'build';

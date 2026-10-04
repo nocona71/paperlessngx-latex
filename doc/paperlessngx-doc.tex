@@ -1,0 +1,34 @@
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+
+\title{The \texttt{paperlessngx} package}
+\author{Project contributors}
+\date{Development version}
+
+\begin{document}
+\maketitle
+
+\section{Status}
+
+This package is currently in bootstrap/pre-MVP development.
+
+\section{Goal}
+
+\texttt{paperlessngx} will allow LaTeX documents to include PDFs stored in
+Paperless-ngx by document ID while keeping network and process execution outside
+TeX itself.
+
+\section{Planned interface}
+
+\begin{verbatim}
+\usepackage{paperlessngx}
+\paperlessattachment{1339}
+\paperlessattachment[pages=1-2]{1339}
+\paperlessattachment{1339}{1654} % planned explicit version
+\end{verbatim}
+
+See the repository documentation for architecture decisions and the development
+roadmap.
+
+\end{document}
