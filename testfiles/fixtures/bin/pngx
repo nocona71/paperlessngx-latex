@@ -1,18 +1,41 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [[ $# -eq 1 && "$1" == --version ]]; then
+  printf 'pngx %s\n' "${PNGX_FIXTURE_VERSION:-0.11.1}"
+  exit 0
+fi
+
 if [[ $# -ne 5 || "$1" != documents || "$2" != download || "$4" != --file ]]; then
   echo "fixture pngx: expected documents download <id> --file <path>" >&2
   exit 64
 fi
 
 if [[ -n "${PNGX_CALL_LOG:-}" ]]; then
-  printf '%s\n' "$3" >>"$PNGX_CALL_LOG"
+  printf 'PNGX_JSON_ERRORS=%s %s\n' "${PNGX_JSON_ERRORS:-}" "$*" >>"$PNGX_CALL_LOG"
 fi
 
 if [[ "$3" != 1339 || -z "${PAPERLESSNGX_FIXTURE_PDF:-}" ]]; then
   echo "fixture pngx: unexpected document ID or missing PDF fixture" >&2
   exit 64
+fi
+
+if [[ "${PNGX_FIXTURE_MODE:-}" == download-error ]]; then
+  if [[ "${PNGX_JSON_ERRORS:-}" != 1 ]]; then
+    echo "fixture pngx: structured errors were not enabled" >&2
+    exit 64
+  fi
+  echo '{"error":"Document not found","code":"not_found"}' >&2
+  exit 3
+fi
+
+if [[ "${PNGX_FIXTURE_MODE:-}" == invalid-pdf ]]; then
+  echo "not a PDF" >"$5"
+  exit 0
+fi
+
+if [[ "${PNGX_FIXTURE_MODE:-}" == no-output ]]; then
+  exit 0
 fi
 
 cp "$PAPERLESSNGX_FIXTURE_PDF" "$5"

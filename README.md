@@ -93,6 +93,8 @@ This creates `nocona71/paperlessngx-latex`, pushes `main`, creates the initial l
 `paperlessngx` is a LaTeX integration layer. It does not implement a second general-purpose Paperless-ngx client. API access, authentication and generic Paperless operations belong in `pngx` where possible.
 
 See [docs/architecture.md](docs/architecture.md), [docs/development-plan.md](docs/development-plan.md), and [docs/decisions](docs/decisions/).
+The supported `pngx` CLI contract is documented in
+[docs/pngx-contract.md](docs/pngx-contract.md).
 
 ## License
 

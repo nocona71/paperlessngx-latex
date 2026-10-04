@@ -27,5 +27,6 @@ rather than implemented as a private REST path in this repository.
 
 - No Python runtime is required by `paperlessngx` itself.
 - Authentication remains outside the LaTeX package.
-- The project needs a clear minimum-supported `pngx` version.
+- The minimum supported CLI version and resolver process contract are defined
+  in [pngx-contract.md](../pngx-contract.md).
 - Tests fake `pngx` at the executable/process boundary.

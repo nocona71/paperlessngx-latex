@@ -8,6 +8,7 @@ use File::Path qw(make_path);
 use File::Spec;
 use File::Temp qw(tempfile);
 
+my $minimum_pngx_version = '0.11.1';
 my $source = shift @ARGV;
 if (!defined($source) || @ARGV) {
   print STDERR "usage: " . basename($0) . " <root-tex-file>\n";
@@ -84,9 +85,48 @@ for my $content (@contents) {
 
 my $cache_dir = File::Spec->catdir('build', 'paperlessngx-cache');
 make_path($cache_dir);
+if (@document_ids) {
+  my $version_output = `pngx --version 2>&1`;
+  my $version_status = $?;
+  if ($version_status == -1) {
+    print STDERR
+      "paperlessngx: pngx is required to resolve attachments; install pngx "
+      . "$minimum_pngx_version or later and configure it with `pngx auth login`.\n";
+    exit 127;
+  }
+  if ($version_status & 127 || ($version_status >> 8) != 0) {
+    print STDERR "paperlessngx: unable to determine pngx version using `pngx --version`\n";
+    print STDERR $version_output if length $version_output;
+    exit 1;
+  }
+
+  my ($major, $minor, $patch) =
+    $version_output =~ /\bpngx\s+v?(\d+)\.(\d+)\.(\d+)(?:\b|[-+])/i;
+  if (!defined $major) {
+    print STDERR "paperlessngx: could not parse pngx version from `pngx --version` output:\n";
+    print STDERR $version_output;
+    exit 1;
+  }
+
+  my ($minimum_major, $minimum_minor, $minimum_patch) =
+    $minimum_pngx_version =~ /^(\d+)\.(\d+)\.(\d+)$/;
+  my $version_too_old =
+       $major < $minimum_major
+    || ($major == $minimum_major && $minor < $minimum_minor)
+    || ($major == $minimum_major && $minor == $minimum_minor
+        && $patch < $minimum_patch);
+  if ($version_too_old) {
+    print STDERR
+      "paperlessngx: pngx $minimum_pngx_version or later is required; "
+      . "found $major.$minor.$patch\n";
+    exit 1;
+  }
+}
+
 for my $document_id (@document_ids) {
   my $output = File::Spec->catfile($cache_dir, "$document_id.pdf");
   unlink $output if -e $output;
+  local $ENV{PNGX_JSON_ERRORS} = 1;
   my $status = system(
     'pngx', 'documents', 'download', $document_id, '--file', $output
   );
@@ -104,7 +144,7 @@ for my $document_id (@document_ids) {
   if ($exit_status != 0) {
     print STDERR
       "paperlessngx: pngx failed to download document $document_id "
-      . "(exit status $exit_status)\n";
+      . "(exit status $exit_status; pngx error details are shown above)\n";
     exit($exit_status || 1);
   }
 

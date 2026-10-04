@@ -59,8 +59,11 @@ class AttachmentIntegration(unittest.TestCase):
             )
             self.assertEqual(build.returncode, 0, build.stdout)
 
-            self.assertTrue(calls.read_text(encoding="utf-8").splitlines())
-            self.assertEqual(set(calls.read_text(encoding="utf-8").splitlines()), {"1339"})
+            self.assertEqual(
+                set(calls.read_text(encoding="utf-8").splitlines()),
+                {"PNGX_JSON_ERRORS=1 documents download 1339 --file "
+                 "build/paperlessngx-cache/1339.pdf"},
+            )
             self.assertTrue((work / "build/paperlessngx-map.tex").is_file())
             self.assertEqual(
                 (work / "build/paperlessngx-cache/1339.pdf").read_bytes(),

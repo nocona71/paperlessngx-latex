@@ -1,0 +1,42 @@
+# Resolver-to-pngx process contract
+
+The resolver uses `pngx` as the sole Paperless-ngx integration boundary. The
+minimum supported CLI version is **0.11.1**.
+
+## Invocation
+
+For each distinct document ID referenced by the TeX source, the resolver runs:
+
+```sh
+PNGX_JSON_ERRORS=1 pngx documents download <document-id> \
+  --file build/paperlessngx-cache/<document-id>.pdf
+```
+
+The resolver checks `pngx --version` once per build that contains attachments
+and rejects versions older than 0.11.1. It invokes the download command once per
+distinct ID. The `--file` option is used only with one ID, as required by the
+CLI. The output path is relative to the build's working directory; an existing
+target is removed before download so a failed command cannot reuse stale bytes.
+
+`pngx` retains ownership of Paperless URL, credentials, authentication and HTTP
+behavior. Configure it separately with `pngx auth login` or its documented
+environment/configuration options.
+
+## Result and error handling
+
+- Exit status `0` is accepted only if the requested path exists and begins with
+  the `%PDF-` signature. A successful command with missing or invalid output
+  is a resolver error.
+- A nonzero `pngx` exit status is returned by the resolver. The resolver's
+  contextual message is added to stderr; the structured JSON error emitted by
+  `pngx` on stderr is passed through unchanged. `PNGX_JSON_ERRORS=1` enables
+  that machine-readable format, with `error` and `code` fields, without parsing
+  or duplicating `pngx`'s error taxonomy.
+- If `pngx` is unavailable, the resolver exits `127` and reports the required
+  version and `pngx auth login` setup.
+- An unparseable or failed version probe, or an unsupported old version, fails
+  before any document download is attempted.
+
+Successful downloads are mapped by document ID in the generated
+`build/paperlessngx-map.tex`; both the mapping and cached PDFs are disposable
+build output.
