@@ -20,13 +20,22 @@ if [[ "$3" != 1339 || -z "${PAPERLESSNGX_FIXTURE_PDF:-}" ]]; then
   exit 64
 fi
 
-if [[ "${PNGX_FIXTURE_MODE:-}" == download-error ]]; then
+if [[ "${PNGX_FIXTURE_MODE:-}" == missing-document ]]; then
   if [[ "${PNGX_JSON_ERRORS:-}" != 1 ]]; then
     echo "fixture pngx: structured errors were not enabled" >&2
     exit 64
   fi
   echo '{"error":"Document not found","code":"not_found"}' >&2
   exit 3
+fi
+
+if [[ "${PNGX_FIXTURE_MODE:-}" == download-failure ]]; then
+  if [[ "${PNGX_JSON_ERRORS:-}" != 1 ]]; then
+    echo "fixture pngx: structured errors were not enabled" >&2
+    exit 64
+  fi
+  echo '{"error":"Connection failed","code":"network_error"}' >&2
+  exit 4
 fi
 
 if [[ "${PNGX_FIXTURE_MODE:-}" == invalid-pdf ]]; then
