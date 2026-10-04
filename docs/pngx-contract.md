@@ -8,7 +8,7 @@ minimum supported CLI version is **0.11.1**.
 For each distinct document ID referenced by the TeX source, the resolver runs:
 
 ```sh
-PNGX_JSON_ERRORS=1 pngx documents download <document-id> \
+PNGX_JSON_ERRORS=true pngx documents download <document-id> \
   --file build/paperlessngx-cache/<document-id>.pdf
 ```
 
@@ -29,7 +29,7 @@ environment/configuration options.
   is a resolver error.
 - A nonzero `pngx` exit status is returned by the resolver. The resolver's
   contextual message is added to stderr; the structured JSON error emitted by
-  `pngx` on stderr is passed through unchanged. `PNGX_JSON_ERRORS=1` enables
+  `pngx` on stderr is passed through unchanged. `PNGX_JSON_ERRORS=true` enables
   that machine-readable format, with `error` and `code` fields, without parsing
   or duplicating `pngx`'s error taxonomy.
 - If `pngx` is unavailable, the resolver exits `127` and reports the required

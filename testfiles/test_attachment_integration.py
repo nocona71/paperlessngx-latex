@@ -57,7 +57,7 @@ class AttachmentIntegration(unittest.TestCase):
             set(calls),
             {
                 "version",
-                f"PNGX_JSON_ERRORS=1 documents download 1339 --file "
+                f"PNGX_JSON_ERRORS=true documents download 1339 --file "
                 f"{output_dir}/paperlessngx-cache/1339.pdf",
             },
         )

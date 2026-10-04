@@ -14,29 +14,16 @@ and need no Paperless server or credentials.
 
 ## Configure
 
-From the repository root:
+Log in to the Paperless-ngx server and verify the connection:
 
 ```sh
-cp .env.example .env
-```
-
-Edit `.env` with your server URL and the accessible document ID. `.env` is
-ignored by Git. Keep API tokens out of this file; `pngx` owns credential storage.
-Load the two non-secret settings in the current shell and log in:
-
-```sh
-set -a
-. ./.env
-set +a
-
 pngx auth login
 pngx auth status
 ```
 
-Enter the Paperless server URL and API token when prompted. Supplying only
-`--url` switches this command to non-interactive mode, which requires both
-`--url` and `--token`; omitting both avoids placing the token in shell history.
-`pngx auth status` should confirm that the configured server is reachable.
+Enter the server URL and API token when prompted. The token is stored by `pngx`;
+do not put it in a project `.env` file or on the command line. The status
+command should confirm that the configured server is reachable.
 
 In the repository Dev Container, `pngx` stores this configuration under
 `/home/vscode/.config/pngx`, backed by a dedicated named volume so it persists
@@ -52,8 +39,8 @@ make install
 ```
 
 Edit [doc/examples/manual-smoke.tex](../doc/examples/manual-smoke.tex) and
-replace `1339` with the ID from `.env`. Then build using the repository's
-latexmk integration:
+replace `1690` with the ID of a document accessible to the configured account.
+Then build using the repository's latexmk integration:
 
 ```sh
 PAPERLESSNGX_ROOT="$PWD" latexmk \
@@ -75,8 +62,8 @@ Remove generated files with `make clean` when finished.
 - **`pngx` missing or too old:** install pngx 0.11.1 or later and ensure it is
   on `PATH`; check with `pngx --version`.
 - **Authentication or server error:** run `pngx auth status`, then repeat
-  `pngx auth login --url "$PNGX_URL"`. Confirm the URL is reachable from this
-  machine and that the token has document read/download access.
+  `pngx auth login`. Confirm the server URL is reachable from this machine and
+  that the token has document read/download access.
 - **Document not found:** check that the ID is correct and visible to the
   configured account.
 - **Download succeeds but PDF inclusion fails:** choose a document whose

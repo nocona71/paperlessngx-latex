@@ -132,7 +132,7 @@ if (@document_ids) {
 for my $document_id (@document_ids) {
   my $output = File::Spec->catfile($cache_dir, "$document_id.pdf");
   unlink $output if -e $output;
-  local $ENV{PNGX_JSON_ERRORS} = 1;
+  local $ENV{PNGX_JSON_ERRORS} = 'true';
   my $status = system(
     'pngx', 'documents', 'download', $document_id, '--file', $output
   );

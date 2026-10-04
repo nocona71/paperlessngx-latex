@@ -24,7 +24,7 @@ if [[ "$3" != 1339 || -z "${PAPERLESSNGX_FIXTURE_PDF:-}" ]]; then
 fi
 
 if [[ "${PNGX_FIXTURE_MODE:-}" == missing-document ]]; then
-  if [[ "${PNGX_JSON_ERRORS:-}" != 1 ]]; then
+  if [[ "${PNGX_JSON_ERRORS:-}" != true ]]; then
     echo "fixture pngx: structured errors were not enabled" >&2
     exit 64
   fi
@@ -33,7 +33,7 @@ if [[ "${PNGX_FIXTURE_MODE:-}" == missing-document ]]; then
 fi
 
 if [[ "${PNGX_FIXTURE_MODE:-}" == download-failure ]]; then
-  if [[ "${PNGX_JSON_ERRORS:-}" != 1 ]]; then
+  if [[ "${PNGX_JSON_ERRORS:-}" != true ]]; then
     echo "fixture pngx: structured errors were not enabled" >&2
     exit 64
   fi

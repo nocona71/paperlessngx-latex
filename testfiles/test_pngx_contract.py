@@ -74,7 +74,7 @@ class PngxContract(unittest.TestCase):
             self.log.read_text(encoding="utf-8").splitlines(),
             [
                 "version",
-                "PNGX_JSON_ERRORS=1 documents download 1339 --file "
+                "PNGX_JSON_ERRORS=true documents download 1339 --file "
                 "build/paperlessngx-cache/1339.pdf"
             ],
         )
