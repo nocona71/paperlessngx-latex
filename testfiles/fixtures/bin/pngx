@@ -41,8 +41,22 @@ if [[ "${PNGX_FIXTURE_MODE:-}" == download-failure ]]; then
   exit 4
 fi
 
+if [[ "${PNGX_FIXTURE_MODE:-}" == auth-failure ]]; then
+  if [[ "${PNGX_JSON_ERRORS:-}" != true ]]; then
+    echo "fixture pngx: structured errors were not enabled" >&2
+    exit 64
+  fi
+  echo '{"error":"Authentication required","code":"unauthorized"}' >&2
+  exit 5
+fi
+
 if [[ "${PNGX_FIXTURE_MODE:-}" == invalid-pdf ]]; then
   echo "not a PDF" >"$5"
+  exit 0
+fi
+
+if [[ "${PNGX_FIXTURE_MODE:-}" == incomplete-pdf ]]; then
+  printf '%%PDF-1.4\ntruncated file\n' >"$5"
   exit 0
 fi
 
