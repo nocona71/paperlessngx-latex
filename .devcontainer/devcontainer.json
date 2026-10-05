@@ -1,14 +1,16 @@
 {
   "name": "paperlessngx LaTeX Development",
-  "build": {
-    "dockerfile": "Dockerfile",
-    "context": ".."
-  },
+  "dockerComposeFile": "compose.yml",
+  "service": "dev",
+  "runServices": [
+    "dev",
+    "paperless",
+    "broker"
+  ],
   "features": {
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
   "workspaceFolder": "/workspace/paperlessngx-latex",
-  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace/paperlessngx-latex,type=bind",
   "mounts": [
     "source=paperlessngx-bash-history,target=/home/vscode/.bash-history,type=volume",
     "source=paperlessngx-vscode-user-data,target=/home/vscode/.vscode-server/data/User,type=volume",

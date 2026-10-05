@@ -40,26 +40,3 @@
 * enhance development environment setup and add manual smoke test documentation ([46369ee](https://github.com/nocona71/paperlessngx-latex/commit/46369ee8b75cf15719c929eb0957749a4c4358ac)), closes [#5](https://github.com/nocona71/paperlessngx-latex/issues/5)
 * enhance pngx fixture error handling for missing documents and download failures ([#16](https://github.com/nocona71/paperlessngx-latex/issues/16)) ([4a6cb28](https://github.com/nocona71/paperlessngx-latex/commit/4a6cb28fdf4cb6c458a9bffc342db60bdb6bfe44)), closes [#3](https://github.com/nocona71/paperlessngx-latex/issues/3)
 * enhance pngx integration with improved error handling and validation for document downloads ([#19](https://github.com/nocona71/paperlessngx-latex/issues/19)) ([83fdd99](https://github.com/nocona71/paperlessngx-latex/commit/83fdd99a00f3c87aa0a80dc4d3bc4c5cee98b9f3)), closes [#11](https://github.com/nocona71/paperlessngx-latex/issues/11)
-
-## Changelog
-
-All notable changes to this project will be documented here.
-
-## Unreleased
-
-- Add a de-bootstrap helper to remove project-local latexmk hooks before package
-  uninstall.
-- Keep project latexmk hooks harmless when the package configuration is
-  uninstalled, and upgrade previously generated hooks on bootstrap reruns.
-- Add a packaged per-project bootstrap so installed users can build with
-  ordinary `latexmk` without manually selecting the package RC file.
-- Add explicit Paperless file-version attachments, implicit source-adjacent
-  version lockfiles and integrity-checked version-keyed cache reuse.
-- Add release automation via conventional commits + Release Please for versioning,
-  changelog generation and GitHub tag/release management.
-- Implement current-document attachment resolution through `pngx` and `latexmk`,
-  with disposable downloaded PDFs, a generated map, and fixture-backed
-  end-to-end coverage.
-- Define and enforce the minimum `pngx` version and resolver process contract.
-- Document development installation and a manual real-server smoke test.
-- Bootstrap repository structure, development environment, architecture decisions and initial roadmap.

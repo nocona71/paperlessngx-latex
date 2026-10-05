@@ -9,6 +9,21 @@ import unittest
 
 
 class DevContainerDirectories(unittest.TestCase):
+    def test_paperless_and_broker_run_as_devcontainer_services(self):
+        root = Path(__file__).resolve().parents[1]
+        config = json.loads((root / ".devcontainer/devcontainer.json").read_text())
+        compose = (root / ".devcontainer/compose.yml").read_text()
+
+        self.assertEqual(config["dockerComposeFile"], "compose.yml")
+        self.assertEqual(config["service"], "dev")
+        self.assertEqual(
+            set(config["runServices"]),
+            {"dev", "paperless", "broker"},
+        )
+        self.assertIn("ghcr.io/paperless-ngx/paperless-ngx:${PAPERLESS_VERSION:-3.2.1}", compose)
+        self.assertIn("PAPERLESS_REDIS: redis://broker:6379", compose)
+        self.assertIn("paperless-data:/usr/src/paperless/data", compose)
+
     def test_mount_targets_and_server_directories(self):
         root = Path(__file__).resolve().parents[1]
         config = json.loads((root / '.devcontainer/devcontainer.json').read_text())
