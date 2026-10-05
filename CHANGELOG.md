@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/nocona71/paperlessngx-latex/compare/paperlessngx-v1.3.0...paperlessngx-v1.4.0) (2026-10-05)
+
+
+### Features
+
+* prepare for CTAN submission with versioning and documentation updates ([#30](https://github.com/nocona71/paperlessngx-latex/issues/30)) ([b0c8225](https://github.com/nocona71/paperlessngx-latex/commit/b0c8225f3a9f755b0d270440cb379e1a3fd17a9b)), closes [#15](https://github.com/nocona71/paperlessngx-latex/issues/15)
+
 ## [1.3.0](https://github.com/nocona71/paperlessngx-latex/compare/paperlessngx-v1.2.0...paperlessngx-v1.3.0) (2026-10-05)
 
 
