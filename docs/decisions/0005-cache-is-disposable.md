@@ -10,15 +10,15 @@ historical identity.
 
 ## Decision
 
-Use an XDG-style disposable cache, conceptually:
+Use a build-directory-scoped disposable cache:
 
 ```text
-~/.cache/paperlessngx/<document-id>/<version-id>.pdf
+build/paperlessngx-cache/<document-id>/<version-id>.pdf
 ```
 
-For the versionless MVP, the exact temporary/cache filename may be simpler.
-Once versioning exists, the authoritative identity is Paperless document ID +
-version ID + checksum.
+Each cached PDF has a SHA-256 sidecar to detect local corruption. The sidecar
+is not a substitute for the Paperless version checksum stored in the lockfile.
+The authoritative Paperless identity is document ID + version ID + checksum.
 
 ## Consequences
 

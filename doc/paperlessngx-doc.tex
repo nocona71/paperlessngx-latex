@@ -11,8 +11,8 @@
 
 \section{Status}
 
-The MVP supports including the current PDF for a Paperless-ngx document ID.
-Version pinning and lockfiles are not implemented.
+The package supports exact Paperless file-version references and pins
+unversioned references in a source-adjacent lockfile.
 
 \section{Goal}
 
@@ -25,15 +25,16 @@ downloaded PDF and generated mapping.
 \begin{verbatim}
 \usepackage{paperlessngx}
 \paperlessattachment{1339}
-\paperlessattachment[pages=1-2]{1339}
+\paperlessattachment[pages=1-2]{1339}{1654}
 \end{verbatim}
 
-Install and configure \texttt{pngx} 0.11.1 or later, then run
+Install and configure \texttt{pngx} 0.12.0 or later, then run
 \texttt{latexmk document.tex} from this repository checkout. For a separate
 document project, copy the supplied \texttt{latexmkrc} and set
 \texttt{PAPERLESSNGX\_ROOT} to the checkout path. The resolver downloads
-attachments to the disposable
-\texttt{build/} directory before TeX runs. TeX itself performs no network access
-and does not require shell escape.
+attachments to the disposable \texttt{build/} directory before TeX runs and
+stores implicit version selections in a persistent \texttt{*.paperless.lock}
+file next to the root source. TeX itself performs no network access and does
+not require shell escape.
 
 \end{document}

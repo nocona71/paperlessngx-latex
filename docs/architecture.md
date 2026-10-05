@@ -19,9 +19,11 @@ Paperless-ngx
 ```
 
 The latexmk compiler wrapper invokes the resolver before each TeX engine run.
-The resolver scans the root source and its `\input`/`\include` files, downloads
-each referenced current document through `pngx documents download`, and writes
-the generated mapping and cached PDFs below latexmk's configured auxiliary
+The resolver scans the root source and its `\input`/`\include` files, obtains
+version metadata for newly referenced documents through `pngx`, and records
+the selected versions in a source-adjacent `*.paperless.lock` file. It
+downloads missing or invalid cached PDFs by exact version and writes the
+generated mapping and version-keyed cache below latexmk's configured auxiliary
 directory (default `build/`). `paperlessngx.sty` consumes only that local
 mapping and the local files.
 
@@ -37,7 +39,8 @@ the build products.
 Source-controlled state:
 
 - LaTeX source
-- future per-document lockfile
+- `*.paperless.lock` file containing format version, document IDs, selected
+  file-version IDs, original checksums and archive checksums
 
 Generated state:
 
@@ -46,18 +49,30 @@ Generated state:
 
 Disposable cache:
 
-- downloaded Paperless document files
+- downloaded Paperless document files keyed by document and version ID
+- SHA-256 sidecars used to detect local cache corruption
 
 ## Version model
 
-The first MVP deliberately uses the current Paperless document and does not pin
-Paperless file versions. Version-aware reproducibility is the first major
-post-MVP capability.
+An unversioned reference resolves the current Paperless file version once and
+persists the selected file identity in the source-adjacent lockfile. Explicit
+version references bypass the lockfile. Lockfile format version 2 is JSON:
 
-Paperless file identity is expected to use:
-
-```text
-document ID + version ID + checksum
+```json
+{
+  "format_version": 2,
+  "documents": {
+    "1339": {
+      "version_id": "1654",
+      "checksum": "<original checksum>",
+      "archive_checksum": "<archive checksum or null>"
+    }
+  }
+}
 ```
 
-The cache is not the authority for historical identity.
+The cache is not authoritative for version identity. It is reused only when
+its PDF structure is valid and its local SHA-256 sidecar matches the file.
+New archived downloads are also checked against Paperless's archive checksum
+(or the original checksum when the version has no archive), which is retained
+in the lockfile.

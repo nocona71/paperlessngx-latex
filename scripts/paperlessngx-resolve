@@ -3,19 +3,22 @@ use strict;
 use warnings;
 
 use Cwd qw(abs_path);
+use Digest::SHA;
 use File::Basename qw(dirname basename);
 use File::Path qw(make_path);
 use File::Spec;
 use File::Temp qw(tempfile);
+use JSON::PP qw(decode_json encode_json);
 
-my $minimum_pngx_version = '0.11.1';
+my $minimum_pngx_version = '0.12.0';
 my ($source, $build_dir) = @ARGV;
 if (!defined($source) || @ARGV > 2) {
   print STDERR "usage: " . basename($0) . " <root-tex-file> [build-directory]\n";
   exit 2;
 }
 $build_dir = 'build' if !defined($build_dir) || $build_dir eq '';
-if (!-f $source) {
+my $absolute_source = abs_path($source);
+if (!defined($absolute_source) || !-f $absolute_source) {
   print STDERR "paperlessngx: TeX source does not exist: $source\n";
   exit 2;
 }
@@ -71,36 +74,103 @@ sub resolve_tex_files {
   }
 }
 
-my (@contents, %visited);
-resolve_tex_files($source, \%visited, \@contents);
-
-for my $content (@contents) {
-  if ($content =~ /\\paperlessattachment(?![A-Za-z])\s*(?:\[[^\]]*\]\s*)?\{\s*[0-9]+\s*\}\s*\{\s*[0-9]+\s*\}/) {
-    print STDERR
-      "paperlessngx: explicit file-version references are not supported yet; "
-      . "use \\paperlessattachment{<document-id>} to attach the current file.\n";
-    exit 1;
+sub valid_pdf {
+  my ($path, $document_id) = @_;
+  my $file_size = -s $path;
+  open my $pdf, '<:raw', $path
+    or return (0, "paperlessngx: pngx did not write a PDF for document $document_id\n");
+  read $pdf, my $signature, 5;
+  if (!defined($signature) || $signature ne '%PDF-') {
+    close $pdf;
+    return (0, "paperlessngx: pngx did not write a valid PDF for document $document_id\n");
   }
-}
-
-my (@document_ids, %document_ids);
-for my $content (@contents) {
-  while ($content =~ /\\paperlessattachment(?![A-Za-z])\s*(?:\[[^\]]*\]\s*)?\{\s*([0-9]+)\s*\}/g) {
-    my $document_id = $1;
-    if (!$document_ids{$document_id}++) {
-      push @document_ids, $document_id;
-    }
+  if (!defined($file_size) || $file_size < 9) {
+    close $pdf;
+    return (0, "paperlessngx: downloaded PDF for document $document_id is incomplete\n");
   }
+  my $tail_length = $file_size < 1024 ? $file_size : 1024;
+  if (!seek($pdf, -$tail_length, 2)) {
+    close $pdf;
+    return (0, "paperlessngx: cannot inspect downloaded PDF for document $document_id\n");
+  }
+  my $tail;
+  read $pdf, $tail, $tail_length;
+  close $pdf;
+  if (!defined($tail) || $tail !~ /%%EOF[\x00\x09\x0a\x0c\x0d\x20]*\z/) {
+    return (
+      0,
+      "paperlessngx: downloaded PDF for document $document_id is incomplete "
+        . "(missing a final %%EOF marker); verify the Paperless file and retry\n"
+    );
+  }
+  return (1, undef);
 }
 
-my $cache_dir = File::Spec->catdir($build_dir, 'paperlessngx-cache');
-my $map_path = File::Spec->catfile($build_dir, 'paperlessngx-map.tex');
-if (!@document_ids) {
-  unlink $map_path if -e $map_path;
-  exit 0;
+sub file_sha256 {
+  my ($path) = @_;
+  open my $file, '<:raw', $path
+    or die "paperlessngx: cannot read cached PDF $path: $!\n";
+  my $digest = Digest::SHA->new(256);
+  $digest->addfile($file);
+  close $file
+    or die "paperlessngx: cannot close cached PDF $path: $!\n";
+  return $digest->hexdigest;
 }
-make_path($cache_dir);
-if (@document_ids) {
+
+sub valid_sha256 {
+  my ($checksum) = @_;
+  return defined($checksum)
+    && !ref($checksum)
+    && $checksum =~ /\A[0-9a-fA-F]{64}\z/;
+}
+
+sub cache_entry_is_valid {
+  my ($path, $document_id, $expected_checksum) = @_;
+  my $digest_path = "$path.sha256";
+  return 0 if !-f $path || !-f $digest_path;
+  my ($pdf_is_valid) = valid_pdf($path, $document_id);
+  return 0 if !$pdf_is_valid;
+
+  open my $digest_file, '<:encoding(UTF-8)', $digest_path
+    or die "paperlessngx: cannot read cache checksum $digest_path: $!\n";
+  local $/;
+  my $digest_content = <$digest_file>;
+  close $digest_file;
+  my $sidecar;
+  eval { $sidecar = decode_json($digest_content); 1 } or return 0;
+  return 0 if ref($sidecar) ne 'HASH'
+    || !defined($sidecar->{format_version})
+    || $sidecar->{format_version} != 1
+    || !valid_sha256($sidecar->{pdf_sha256})
+    || !valid_sha256($sidecar->{paperless_checksum})
+    || (defined($expected_checksum)
+        && lc($sidecar->{paperless_checksum}) ne lc($expected_checksum));
+  return file_sha256($path) eq $sidecar->{pdf_sha256};
+}
+
+sub remove_if_exists {
+  my ($path) = @_;
+  return if !-e $path && !-l $path;
+  unlink $path
+    or die "paperlessngx: cannot remove invalid cache file $path: $!\n";
+}
+
+sub write_atomic {
+  my ($path, $content) = @_;
+  my ($temporary, $temporary_path) = tempfile(
+    basename($path) . '-XXXXXX',
+    DIR => dirname($path),
+    UNLINK => 0,
+  );
+  print {$temporary} $content
+    or die "paperlessngx: cannot write temporary file $temporary_path: $!\n";
+  close $temporary
+    or die "paperlessngx: cannot close temporary file $temporary_path: $!\n";
+  rename $temporary_path, $path
+    or die "paperlessngx: cannot replace $path: $!\n";
+}
+
+sub pngx_version {
   my $version_output = `pngx --version 2>&1`;
   my $version_status = $?;
   if ($version_status == -1) {
@@ -114,7 +184,6 @@ if (@document_ids) {
     print STDERR $version_output if length $version_output;
     exit 1;
   }
-
   my ($major, $minor, $patch) =
     $version_output =~ /\bpngx\s+v?(\d+)\.(\d+)\.(\d+)(?:\b|[-+])/i;
   if (!defined $major) {
@@ -122,15 +191,12 @@ if (@document_ids) {
     print STDERR $version_output;
     exit 1;
   }
-
   my ($minimum_major, $minimum_minor, $minimum_patch) =
     $minimum_pngx_version =~ /^(\d+)\.(\d+)\.(\d+)$/;
-  my $version_too_old =
-       $major < $minimum_major
-    || ($major == $minimum_major && $minor < $minimum_minor)
-    || ($major == $minimum_major && $minor == $minimum_minor
-        && $patch < $minimum_patch);
-  if ($version_too_old) {
+  if ($major < $minimum_major
+      || ($major == $minimum_major && $minor < $minimum_minor)
+      || ($major == $minimum_major && $minor == $minimum_minor
+          && $patch < $minimum_patch)) {
     print STDERR
       "paperlessngx: pngx $minimum_pngx_version or later is required; "
       . "found $major.$minor.$patch\n";
@@ -138,76 +204,289 @@ if (@document_ids) {
   }
 }
 
-for my $document_id (@document_ids) {
-  my $output = File::Spec->catfile($cache_dir, "$document_id.pdf");
-  unlink $output if -e $output;
+my (@contents, %visited);
+resolve_tex_files($absolute_source, \%visited, \@contents);
+
+my (@references, %reference_keys);
+for my $content (@contents) {
+  while ($content =~ /\\paperlessattachment(?![A-Za-z])\s*(?:\[[^\]]*\]\s*)?\{\s*([0-9]+)\s*\}(?:\s*\{\s*([^{}]*)\s*\})?/g) {
+    my ($document_id, $version_id) = ($1, $2);
+    if (defined($version_id) && $version_id !~ /\A[0-9]+\z/) {
+      print STDERR
+        "paperlessngx: invalid file-version ID '$version_id' for document "
+        . "$document_id; version IDs must be numeric.\n";
+      exit 1;
+    }
+    my $key = defined($version_id) ? "$document_id.$version_id" : $document_id;
+    next if $reference_keys{$key}++;
+    push @references, {
+      document_id => $document_id,
+      version_id => $version_id,
+      key => $key,
+    };
+  }
+}
+
+my $cache_dir = File::Spec->catdir($build_dir, 'paperlessngx-cache');
+my $map_path = File::Spec->catfile($build_dir, 'paperlessngx-map.tex');
+if (!@references) {
+  remove_if_exists($map_path);
+  exit 0;
+}
+make_path($cache_dir);
+
+my $source_base = basename($absolute_source);
+$source_base =~ s/\.tex\z//i;
+my $lock_path = File::Spec->catfile(
+  dirname($absolute_source), "$source_base.paperless.lock"
+);
+my $lock = { format_version => 2, documents => {} };
+if (-e $lock_path) {
+  open my $lock_file, '<:encoding(UTF-8)', $lock_path
+    or die "paperlessngx: cannot read lockfile $lock_path: $!\n";
+  local $/;
+  my $lock_content = <$lock_file>;
+  close $lock_file
+    or die "paperlessngx: cannot close lockfile $lock_path: $!\n";
+  eval { $lock = decode_json($lock_content); 1 }
+    or die "paperlessngx: invalid lockfile $lock_path: $@\n";
+  if (ref($lock) ne 'HASH'
+      || !defined($lock->{format_version})
+      || $lock->{format_version} != 2
+      || ref($lock->{documents}) ne 'HASH') {
+    die "paperlessngx: unsupported or malformed lockfile $lock_path\n";
+  }
+}
+
+my (%selected_version, %version_checksum, %cache_state, %needs_download);
+my (%archive_checksum, %metadata_ids);
+my $lock_changed = 0;
+for my $reference (@references) {
+  my ($document_id, $explicit_version) =
+    @{$reference}{qw(document_id version_id)};
+  my $version_id = $explicit_version;
+  if (defined $version_id) {
+    my $cached_path = File::Spec->catfile(
+      $cache_dir, $document_id, "$version_id.pdf"
+    );
+    $metadata_ids{$document_id} = 1
+      if !cache_entry_is_valid($cached_path, $document_id, undef);
+  }
+  if (!defined($version_id)) {
+    my $entry = $lock->{documents}{$document_id};
+    if (defined $entry) {
+      if (ref($entry) ne 'HASH'
+          || !defined($entry->{version_id})
+          || $entry->{version_id} !~ /\A[0-9]+\z/
+          || !defined($entry->{checksum})
+          || !valid_sha256($entry->{checksum})
+          || !exists($entry->{archive_checksum})
+          || (exists($entry->{archive_checksum})
+              && defined($entry->{archive_checksum})
+              && !valid_sha256($entry->{archive_checksum}))) {
+        die "paperlessngx: malformed lock entry for document $document_id in $lock_path\n";
+      }
+      $version_id = "$entry->{version_id}";
+      $version_checksum{$reference->{key}} = "$entry->{checksum}";
+      $archive_checksum{$reference->{key}} = $entry->{archive_checksum};
+    } else {
+      $metadata_ids{$document_id} = 1;
+    }
+  }
+  $selected_version{$reference->{key}} = $version_id if defined $version_id;
+}
+
+my @metadata_ids = sort { $a <=> $b } keys %metadata_ids;
+my $pngx_version_checked = 0;
+if (@metadata_ids) {
+  pngx_version();
+  $pngx_version_checked = 1;
+}
+
+if (@metadata_ids) {
+  local $ENV{PNGX_JSON_ERRORS} = 'true';
+  open my $versions_pipe, '-|', 'pngx', 'documents', 'versions',
+    @metadata_ids, '--output', 'json'
+    or die "paperlessngx: cannot run `pngx documents versions`: $!\n";
+  local $/;
+  my $versions_json = <$versions_pipe>;
+  my $pipe_closed = close $versions_pipe;
+  my $status = $?;
+  if (!$pipe_closed) {
+    my $exit_status = $status >> 8;
+    print STDERR
+      "paperlessngx: pngx failed to list file versions "
+      . "(exit status $exit_status; pngx error details are shown above).\n";
+    exit($exit_status || 1);
+  }
+  my $version_groups;
+  eval { $version_groups = decode_json($versions_json); 1 }
+    or die "paperlessngx: pngx returned invalid version JSON: $@\n";
+  if (ref($version_groups) ne 'ARRAY') {
+    die "paperlessngx: pngx returned an invalid version list\n";
+  }
+  my %groups = map {
+    ref($_) eq 'HASH' && defined($_->{document_id})
+      ? ($_->{document_id} => $_->{versions})
+      : ()
+  } @$version_groups;
+  for my $document_id (@metadata_ids) {
+    my $versions = $groups{$document_id};
+    if (ref($versions) ne 'ARRAY' || !@$versions) {
+      die "paperlessngx: pngx returned no file versions for document $document_id\n";
+    }
+    for my $reference (@references) {
+      next if $reference->{document_id} ne $document_id;
+      my @matches;
+      if (defined $reference->{version_id}) {
+        @matches = grep {
+          ref($_) eq 'HASH'
+            && defined($_->{id})
+            && "$_->{id}" eq $reference->{version_id}
+        } @$versions;
+      } elsif (!defined $selected_version{$reference->{key}}) {
+        @matches = grep {
+          ref($_) eq 'HASH' && $_->{is_current}
+        } @$versions;
+      } else {
+        next;
+      }
+      my $description = defined($reference->{version_id})
+        ? "version $reference->{version_id}"
+        : 'current version';
+      if (@matches != 1
+          || !defined($matches[0]{id})
+          || $matches[0]{id} !~ /\A[0-9]+\z/
+          || !defined($matches[0]{checksum})
+          || !valid_sha256($matches[0]{checksum})
+          || !exists($matches[0]{archive_checksum})
+          || (defined($matches[0]{archive_checksum})
+              && !valid_sha256($matches[0]{archive_checksum}))) {
+        die "paperlessngx: pngx did not return one $description with valid checksums for document $document_id\n";
+      }
+      $selected_version{$reference->{key}} = "$matches[0]{id}";
+      $version_checksum{$reference->{key}} = "$matches[0]{checksum}";
+      $archive_checksum{$reference->{key}} = $matches[0]{archive_checksum};
+    }
+  }
+}
+
+for my $reference (@references) {
+  my ($document_id, $version_id, $key) =
+    @{$reference}{qw(document_id version_id key)};
+  $version_id = $selected_version{$key} if !defined $version_id;
+  if (!defined($version_id) || $version_id !~ /\A[0-9]+\z/) {
+    die "paperlessngx: no valid file version was resolved for document $document_id\n";
+  }
+  my $output_dir = File::Spec->catdir($cache_dir, $document_id);
+  make_path($output_dir);
+  my $output = File::Spec->catfile($output_dir, "$version_id.pdf");
+  my $digest_path = "$output.sha256";
+  my $expected_checksum =
+    $archive_checksum{$key} // $version_checksum{$key};
+  my $valid = cache_entry_is_valid($output, $document_id, $expected_checksum);
+  if (!$valid) {
+    remove_if_exists($output);
+    remove_if_exists($digest_path);
+    $needs_download{$key} = $output;
+  }
+  $cache_state{$key} = {
+    output => $output,
+    version_id => $version_id,
+    document_id => $document_id,
+    expected_checksum => $expected_checksum,
+  };
+}
+
+if (%needs_download && !$pngx_version_checked) {
+  pngx_version();
+  $pngx_version_checked = 1;
+}
+
+my %downloaded_output;
+for my $reference (@references) {
+  my $key = $reference->{key};
+  next if !$needs_download{$key};
+  my $output = $needs_download{$key};
+  next if $downloaded_output{$output}++;
+  my $document_id = $reference->{document_id};
+  my $version_id = $cache_state{$key}{version_id};
   local $ENV{PNGX_JSON_ERRORS} = 'true';
   my $status = system(
-    'pngx', 'documents', 'download', $document_id, '--file', $output
+    'pngx', 'documents', 'download', $document_id,
+    '--version', $version_id, '--file', $output
   );
   if ($status == -1) {
+    remove_if_exists($output);
     print STDERR
       "paperlessngx: pngx is required to resolve attachments; install it and "
       . "configure authentication with `pngx auth login`.\n";
     exit 127;
   }
   if ($status & 127) {
-    print STDERR "paperlessngx: pngx was terminated while downloading document $document_id\n";
+    remove_if_exists($output);
+    print STDERR "paperlessngx: pngx was terminated while downloading document $document_id version $version_id\n";
     exit 1;
   }
   my $exit_status = $status >> 8;
   if ($exit_status != 0) {
+    remove_if_exists($output);
     print STDERR
-      "paperlessngx: pngx failed to download document $document_id "
+      "paperlessngx: pngx failed to download document $document_id version $version_id "
       . "(exit status $exit_status; pngx error details are shown above).\n"
       . "paperlessngx: check `pngx auth status` and `pngx auth login` for "
       . "authentication or server configuration problems, and verify that "
-      . "document $document_id is accessible to the configured account.\n";
+      . "document $document_id and version $version_id are accessible.\n";
     exit($exit_status || 1);
   }
-
-  my $file_size = -s $output;
-  open my $pdf, '<:raw', $output
-    or do {
-      print STDERR "paperlessngx: pngx did not write a PDF for document $document_id\n";
-      exit 1;
-    };
-  read $pdf, my $signature, 5;
-  if (!defined($signature) || $signature ne '%PDF-') {
-    close $pdf;
-    print STDERR "paperlessngx: pngx did not write a valid PDF for document $document_id\n";
+  my ($is_valid, $error) = valid_pdf($output, $document_id);
+  if (!$is_valid) {
+    remove_if_exists($output);
+    print STDERR $error;
     exit 1;
   }
-  if (!defined($file_size) || $file_size < 9) {
-    close $pdf;
-    print STDERR "paperlessngx: downloaded PDF for document $document_id is incomplete\n";
-    exit 1;
-  }
-  my $tail_length = $file_size < 1024 ? $file_size : 1024;
-  seek($pdf, -$tail_length, 2)
-    or do {
-      print STDERR "paperlessngx: cannot inspect downloaded PDF for document $document_id\n";
-      exit 1;
-    };
-  my $tail;
-  read $pdf, $tail, $tail_length;
-  close $pdf;
-  if (!defined($tail) || $tail !~ /%%EOF[\x00\x09\x0a\x0c\x0d\x20]*\z/) {
+  my $expected_checksum = $cache_state{$key}{expected_checksum};
+  if (!valid_sha256($expected_checksum)
+      || file_sha256($output) ne lc($expected_checksum)) {
+    remove_if_exists($output);
     print STDERR
-      "paperlessngx: downloaded PDF for document $document_id is incomplete "
-      . "(missing a final %%EOF marker); verify the Paperless file and retry\n";
+      "paperlessngx: downloaded PDF for document $document_id version "
+      . "$version_id does not match the Paperless checksum\n";
     exit 1;
   }
+  write_atomic(
+    "$output.sha256",
+    JSON::PP->new->canonical->encode({
+      format_version => 1,
+      pdf_sha256 => file_sha256($output),
+      paperless_checksum => lc($expected_checksum),
+    }) . "\n"
+  );
+}
+
+for my $reference (@references) {
+  next if defined $reference->{version_id};
+  my $document_id = $reference->{document_id};
+  if (!defined $lock->{documents}{$document_id}) {
+    $lock->{documents}{$document_id} = {
+      version_id => $cache_state{$reference->{key}}{version_id},
+      checksum => $version_checksum{$reference->{key}},
+      archive_checksum => $archive_checksum{$reference->{key}},
+    };
+    $lock_changed = 1;
+  }
+}
+if ($lock_changed) {
+  write_atomic($lock_path, JSON::PP->new->canonical->pretty->encode($lock));
 }
 
 my $map_content = "% Generated by scripts/paperlessngx-resolve; do not edit.\n";
-for my $document_id (@document_ids) {
-  my $pdf_path = File::Spec->catfile(
-    $build_dir, 'paperlessngx-cache', "$document_id.pdf"
-  );
+for my $reference (@references) {
+  my $version_id = $cache_state{$reference->{key}}{version_id};
+  my $pdf_path = $cache_state{$reference->{key}}{output};
   $pdf_path =~ s{\\}{/}g;
   $map_content
-    .= "\\expandafter\\def\\csname paperlessngx.file.$document_id\\endcsname"
+    .= "\\expandafter\\def\\csname paperlessngx.file.$reference->{key}\\endcsname"
     . "{$pdf_path}\n";
 }
 
@@ -219,15 +498,4 @@ if (-f $map_path) {
   close $existing;
   exit 0 if $existing_content eq $map_content;
 }
-
-my ($temporary, $temporary_path) = tempfile(
-  'paperlessngx-map-XXXXXX',
-  DIR => dirname($map_path),
-  UNLINK => 0,
-);
-print {$temporary} $map_content
-  or die "paperlessngx: cannot write generated map $temporary_path: $!\n";
-close $temporary
-  or die "paperlessngx: cannot close generated map $temporary_path: $!\n";
-rename $temporary_path, $map_path
-  or die "paperlessngx: cannot replace generated map $map_path: $!\n";
+write_atomic($map_path, $map_content);
