@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/nocona71/paperlessngx-latex/compare/paperlessngx-v1.2.0...paperlessngx-v1.3.0) (2026-10-05)
+
+
+### Features
+
+* add de-bootstrap helper for safe package uninstallation ([#27](https://github.com/nocona71/paperlessngx-latex/issues/27)) ([c89e556](https://github.com/nocona71/paperlessngx-latex/commit/c89e556ad98aadab72454c9efe452e16e565256b))
+
 ## [1.2.0](https://github.com/nocona71/paperlessngx-latex/compare/paperlessngx-v1.1.0...paperlessngx-v1.2.0) (2026-10-05)
 
 
