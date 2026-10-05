@@ -104,6 +104,14 @@ creates or updates the release PR, bumps the version, updates
 The package version is tracked in `VERSION`, which Release Please keeps in sync
 with the generated tag.
 
+When Release Please creates a GitHub Release, it invokes the
+`Build CTAN release archive` workflow. That workflow checks the tagged source,
+builds the package, and attaches a versioned
+`paperlessngx-ctan-v<version>.zip` asset to the release. It can also be run
+manually for an existing release tag from the Actions tab. CTAN submission
+remains a separate manual step; the attached archive is ready for review and
+upload to CTAN.
+
 ## Development
 
 The canonical development environment is the VS Code Dev Container.
