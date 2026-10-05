@@ -6,12 +6,30 @@
 
 \InputIfFileExists{paperlessngx-map.tex}{}{}
 
-\NewDocumentCommand{\paperlessattachment}{O{pages=-} m}{%
-  \ifcsname paperlessngx.file.#2\endcsname
-    \includepdf[#1]{\csname paperlessngx.file.#2\endcsname}%
-  \else
-    \PackageError{paperlessngx}%
-      {No local file was resolved for Paperless document #2}%
-      {Build with latexmk and ensure pngx is installed and configured.}%
-  \fi
+\ExplSyntaxOn
+\cs_new_protected:Npn \paperlessngx_include:nn #1#2
+  {
+    \ifcsname paperlessngx.file.#2\endcsname
+      \includepdf[#1]{\csname paperlessngx.file.#2\endcsname}
+    \else
+      \PackageError{paperlessngx}
+        {No~local~file~was~resolved~for~Paperless~document~#2.\MessageBreak
+         The~generated~paperlessngx-map.tex~may~be~missing~or~stale}
+        {Build~with~latexmk~and~ensure~pngx~is~installed~and~configured.}
+    \fi
+  }
+
+\NewDocumentCommand{\paperlessattachment}{O{pages=-} m g}{%
+  \IfNoValueTF{#3}
+    {\paperlessngx_include:nn{#1}{#2}}
+    {
+      \regex_match:nnTF{\A[0-9]+\Z}{#3}
+        {
+          \PackageError{paperlessngx}
+            {File-version~arguments~are~not~supported~yet}
+            {Use~\string\paperlessattachment{#2}~to~attach~the~current~file.}
+        }
+        {\paperlessngx_include:nn{#1}{#2}#3}
+    }
 }
+\ExplSyntaxOff

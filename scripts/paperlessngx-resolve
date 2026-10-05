@@ -74,6 +74,15 @@ sub resolve_tex_files {
 my (@contents, %visited);
 resolve_tex_files($source, \%visited, \@contents);
 
+for my $content (@contents) {
+  if ($content =~ /\\paperlessattachment(?![A-Za-z])\s*(?:\[[^\]]*\]\s*)?\{\s*[0-9]+\s*\}\s*\{\s*[0-9]+\s*\}/) {
+    print STDERR
+      "paperlessngx: explicit file-version references are not supported yet; "
+      . "use \\paperlessattachment{<document-id>} to attach the current file.\n";
+    exit 1;
+  }
+}
+
 my (@document_ids, %document_ids);
 for my $content (@contents) {
   while ($content =~ /\\paperlessattachment(?![A-Za-z])\s*(?:\[[^\]]*\]\s*)?\{\s*([0-9]+)\s*\}/g) {
@@ -150,19 +159,43 @@ for my $document_id (@document_ids) {
   if ($exit_status != 0) {
     print STDERR
       "paperlessngx: pngx failed to download document $document_id "
-      . "(exit status $exit_status; pngx error details are shown above)\n";
+      . "(exit status $exit_status; pngx error details are shown above).\n"
+      . "paperlessngx: check `pngx auth status` and `pngx auth login` for "
+      . "authentication or server configuration problems, and verify that "
+      . "document $document_id is accessible to the configured account.\n";
     exit($exit_status || 1);
   }
 
+  my $file_size = -s $output;
   open my $pdf, '<:raw', $output
     or do {
       print STDERR "paperlessngx: pngx did not write a PDF for document $document_id\n";
       exit 1;
     };
   read $pdf, my $signature, 5;
-  close $pdf;
   if (!defined($signature) || $signature ne '%PDF-') {
+    close $pdf;
     print STDERR "paperlessngx: pngx did not write a valid PDF for document $document_id\n";
+    exit 1;
+  }
+  if (!defined($file_size) || $file_size < 9) {
+    close $pdf;
+    print STDERR "paperlessngx: downloaded PDF for document $document_id is incomplete\n";
+    exit 1;
+  }
+  my $tail_length = $file_size < 1024 ? $file_size : 1024;
+  seek($pdf, -$tail_length, 2)
+    or do {
+      print STDERR "paperlessngx: cannot inspect downloaded PDF for document $document_id\n";
+      exit 1;
+    };
+  my $tail;
+  read $pdf, $tail, $tail_length;
+  close $pdf;
+  if (!defined($tail) || $tail !~ /%%EOF[\x00\x09\x0a\x0c\x0d\x20]*\z/) {
+    print STDERR
+      "paperlessngx: downloaded PDF for document $document_id is incomplete "
+      . "(missing a final %%EOF marker); verify the Paperless file and retry\n";
     exit 1;
   }
 }
