@@ -1,0 +1,70 @@
+services:
+  dev:
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+    command: sleep infinity
+    init: true
+
+    volumes:
+      - ..:/workspace/paperlessngx-latex
+
+    depends_on:
+      paperless:
+        condition: service_healthy
+      broker:
+        condition: service_healthy
+
+    environment:
+      PAPERLESS_E2E_URL: http://paperless:8000
+
+  paperless:
+    image: ghcr.io/paperless-ngx/paperless-ngx:${PAPERLESS_VERSION:-3.2.1}
+
+    depends_on:
+      broker:
+        condition: service_healthy
+
+    ports:
+      - "127.0.0.1:${PAPERLESS_PORT:-8000}:8000"
+
+    environment:
+      PAPERLESS_REDIS: redis://broker:6379
+      PAPERLESS_URL: http://localhost:${PAPERLESS_PORT:-8000}
+      PAPERLESS_SECRET_KEY: paperlessngx-e2e-only-secret-key
+      PAPERLESS_ADMIN_USER: paperless
+      PAPERLESS_ADMIN_PASSWORD: paperless-test-password
+      PAPERLESS_TIME_ZONE: UTC
+      PAPERLESS_OCR_LANGUAGE: eng
+
+    volumes:
+      - paperless-data:/usr/src/paperless/data
+      - paperless-media:/usr/src/paperless/media
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/', timeout=3)"
+      interval: 5s
+      timeout: 5s
+      retries: 36
+      start_period: 90s
+
+  broker:
+    image: redis:7-alpine
+
+    volumes:
+      - broker-data:/data
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  paperless-data:
+  paperless-media:
+  broker-data:

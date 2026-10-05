@@ -34,3 +34,51 @@ jobs:
 
       - name: Build documentation
         run: make doc
+
+  paperless-e2e:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        paperless_version: ["3.2.1", "latest"]
+    env:
+      PAPERLESS_VERSION: ${{ matrix.paperless_version }}
+      PAPERLESS_E2E_URL: http://localhost:8000
+      PAPERLESS_E2E_USERNAME: paperless
+      PAPERLESS_E2E_PASSWORD: paperless-test-password
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install TeX tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            latexmk poppler-utils texlive-latex-base texlive-latex-extra
+
+      - name: Install pngx
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          case "$(uname -m)" in
+            x86_64) asset="pngx-x86_64-unknown-linux-gnu.tar.gz" ;;
+            aarch64|arm64) asset="pngx-aarch64-unknown-linux-gnu.tar.gz" ;;
+            *) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+          esac
+          curl -fsSL \
+            "https://github.com/lukasmalkmus/pngx/releases/download/v0.12.0/${asset}" \
+            | tar -xz -C "$HOME/.local/bin"
+          chmod +x "$HOME/.local/bin/pngx"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/pngx" version
+
+      - name: Start disposable Paperless-ngx
+        run: docker compose -f .devcontainer/compose.yml up --detach --wait broker paperless
+
+      - name: Run real Paperless integration
+        run: make e2e
+
+      - name: Remove disposable Paperless data
+        if: always()
+        run: docker compose -f .devcontainer/compose.yml down --volumes --remove-orphans

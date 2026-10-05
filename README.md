@@ -120,6 +120,43 @@ For the opt-in real-server installation and smoke-test walkthrough, see
 [docs/manual-smoke-test.md](docs/manual-smoke-test.md), which configures the
 Paperless-ngx connection through `pngx auth login`.
 
+## Real Paperless-ngx end-to-end test
+
+The devcontainer starts a sibling Paperless-ngx service and Redis broker using
+`.devcontainer/compose.yml`. Paperless uses SQLite and isolated Docker volumes;
+the test account and credentials are for this disposable development instance
+only. Override `PAPERLESS_VERSION` when starting the stack to test another
+supported Paperless image tag. The default is the pinned `3.2.1` release.
+
+The fast `make check` suite remains independent of Docker and a live server.
+To run the real integration from the devcontainer, use:
+
+```sh
+make e2e
+```
+
+To run it from the host instead, start the Paperless services and point the
+test at the published port:
+
+```sh
+PAPERLESS_VERSION=3.2.1 docker compose -f .devcontainer/compose.yml \
+  up --detach --wait broker paperless
+PAPERLESS_E2E_URL=http://localhost:8000 make e2e
+docker compose -f .devcontainer/compose.yml down --volumes
+```
+
+The E2E test builds a small PDF fixture, obtains a Paperless API token, uploads
+the PDF through `/api/documents/post_document/`, waits for its task to finish,
+and looks up its generated document ID. It then resolves and downloads that
+document through `pngx`, compiles it with the LaTeX package, and verifies the
+attachment's text in the resulting PDF. It also checks single-page, contiguous,
+and disjoint page selections; repeated embeddings; and the failure path for a
+nonexistent document ID. The document ID is printed when the test succeeds.
+CI runs this flow against both the pinned release and `latest`; both runs use
+disposable Paperless volumes that are removed afterward.
+See [docs/e2e-testing.md](docs/e2e-testing.md) for the service layout, data
+flow, configuration, cleanup, and CI details.
+
 ## Uninstalling
 
 Before uninstalling the package, run the de-bootstrap command from each
@@ -174,6 +211,7 @@ Useful commands:
 ```sh
 make check
 make test
+make e2e
 make doc
 make package
 make clean
