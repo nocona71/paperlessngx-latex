@@ -52,6 +52,7 @@ class Packaging(unittest.TestCase):
                 "paperlessngx/scripts/paperlessngx/paperlessngx.latexmkrc",
                 "paperlessngx/scripts/paperlessngx/paperlessngx-compile",
                 "paperlessngx/scripts/paperlessngx/paperlessngx-init",
+                "paperlessngx/scripts/paperlessngx/paperlessngx-uninit",
                 "paperlessngx/scripts/paperlessngx/paperlessngx-resolve",
             }
             with zipfile.ZipFile(ctan_archive) as archive:
@@ -84,6 +85,7 @@ class Packaging(unittest.TestCase):
                         "tex/latex/paperlessngx/paperlessngx.sty",
                         "scripts/paperlessngx/paperlessngx-compile",
                         "scripts/paperlessngx/paperlessngx-init",
+                        "scripts/paperlessngx/paperlessngx-uninit",
                         "scripts/paperlessngx/paperlessngx-resolve",
                         "doc/latex/paperlessngx/README.md",
                         "doc/latex/paperlessngx/LICENSE",
@@ -393,6 +395,81 @@ class Packaging(unittest.TestCase):
                 uninstalled_output,
             )
             self.assertIn("latexmkrc", uninstalled_output)
+
+            teardown_helper = subprocess.run(
+                [
+                    "kpsewhich",
+                    "--format=texmfscripts",
+                    "paperlessngx-uninit",
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+                env=environment,
+            ).stdout.strip()
+            self.assertTrue(teardown_helper)
+
+            cleanup_project = Path(directory) / "cleanup-project"
+            cleanup_project.mkdir()
+            cleanup_setup = subprocess.run(
+                ["perl", setup_helper],
+                cwd=cleanup_project,
+                check=False,
+                capture_output=True,
+                text=True,
+                env=environment,
+            )
+            self.assertEqual(
+                cleanup_setup.returncode,
+                0,
+                cleanup_setup.stdout + cleanup_setup.stderr,
+            )
+            cleanup = subprocess.run(
+                ["perl", teardown_helper],
+                cwd=cleanup_project,
+                check=False,
+                capture_output=True,
+                text=True,
+                env=environment,
+            )
+            self.assertEqual(cleanup.returncode, 0, cleanup.stdout + cleanup.stderr)
+            self.assertFalse((cleanup_project / "latexmkrc").exists())
+
+            preserved_config = Path(directory) / "preserved-config"
+            preserved_config.mkdir()
+            preserved_rc = preserved_config / "latexmkrc"
+            original_config = "# Preserve project settings.\n"
+            preserved_rc.write_text(original_config, encoding="utf-8")
+            preserved_setup = subprocess.run(
+                ["perl", setup_helper],
+                cwd=preserved_config,
+                check=False,
+                capture_output=True,
+                text=True,
+                env=environment,
+            )
+            self.assertEqual(
+                preserved_setup.returncode,
+                0,
+                preserved_setup.stdout + preserved_setup.stderr,
+            )
+            preserved_cleanup = subprocess.run(
+                ["perl", teardown_helper],
+                cwd=preserved_config,
+                check=False,
+                capture_output=True,
+                text=True,
+                env=environment,
+            )
+            self.assertEqual(
+                preserved_cleanup.returncode,
+                0,
+                preserved_cleanup.stdout + preserved_cleanup.stderr,
+            )
+            self.assertEqual(
+                preserved_rc.read_text(encoding="utf-8"),
+                original_config,
+            )
 
 
 if __name__ == "__main__":

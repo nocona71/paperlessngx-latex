@@ -1,0 +1,70 @@
+#!/usr/bin/env perl
+use strict;
+use warnings;
+
+use Cwd qw(getcwd);
+use File::Spec;
+use File::Temp qw(tempfile);
+
+my $directory = getcwd();
+my $project_config = File::Spec->catfile($directory, 'latexmkrc');
+die "paperlessngx: refusing to modify symlink $project_config\n"
+  if -l $project_config;
+
+if (!-e $project_config) {
+  print "paperlessngx: no project latexmkrc to clean up\n";
+  exit 0;
+}
+
+open my $input, '<:encoding(UTF-8)', $project_config
+  or die "paperlessngx: cannot read $project_config: $!\n";
+local $/;
+my $existing = <$input>;
+close $input
+  or die "paperlessngx: cannot close $project_config: $!\n";
+$existing = '' if !defined $existing;
+
+my $begin_marker = '# BEGIN paperlessngx latexmk hook';
+my $end_marker = '# END paperlessngx latexmk hook';
+my $begin_count = () = $existing =~ /^\Q$begin_marker\E\r?$/mg;
+my $end_count = () = $existing =~ /^\Q$end_marker\E\r?$/mg;
+if (!$begin_count && !$end_count) {
+  print "paperlessngx: no managed latexmk hook found in $project_config\n";
+  exit 0;
+}
+if ($begin_count != 1 || $end_count != 1) {
+  die "paperlessngx: found an incomplete hook in $project_config; "
+    . "repair it before retrying\n";
+}
+
+my $managed_hook = qr/^\Q$begin_marker\E\r?\n.*?^\Q$end_marker\E\r?\n?/ms;
+$existing =~ s/$managed_hook//
+  or die "paperlessngx: cannot remove the managed hook from $project_config\n";
+
+if (!length $existing) {
+  unlink $project_config
+    or die "paperlessngx: cannot remove $project_config: $!\n";
+  print "paperlessngx: removed managed hook and empty $project_config\n";
+  exit 0;
+}
+
+my @metadata = stat $project_config;
+die "paperlessngx: cannot inspect $project_config: $!\n"
+  if !@metadata;
+my $mode = $metadata[2] & 07777;
+my ($output, $temporary_file) = tempfile(
+  '.paperlessngx-latexmkrc-XXXXXX',
+  DIR => $directory,
+  UNLINK => 0,
+);
+binmode $output, ':encoding(UTF-8)'
+  or die "paperlessngx: cannot write temporary project configuration: $!\n";
+print {$output} $existing
+  or die "paperlessngx: cannot write temporary project configuration: $!\n";
+close $output
+  or die "paperlessngx: cannot close temporary project configuration: $!\n";
+chmod $mode, $temporary_file
+  or die "paperlessngx: cannot set permissions on $temporary_file: $!\n";
+rename $temporary_file, $project_config
+  or die "paperlessngx: cannot update $project_config: $!\n";
+print "paperlessngx: removed managed hook from $project_config\n";

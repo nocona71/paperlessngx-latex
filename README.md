@@ -121,15 +121,23 @@ Paperless-ngx connection through `pngx auth login`.
 
 ## Uninstalling
 
-With the current bootstrap hook, no de-bootstrap is required: if the package's
-latexmk configuration is no longer installed, the project hook skips it. If
-you want to remove the project hook as well, delete the block between
-`# BEGIN paperlessngx latexmk hook` and `# END paperlessngx latexmk hook` from
-each project's `latexmkrc`, preserving any other project settings. If a project
-was bootstrapped with an older package version, rerun the current bootstrap
-while the package is installed to update its managed hook before uninstalling.
+Before uninstalling the package, run the de-bootstrap command from each
+bootstrapped project directory:
 
-Uninstall the package itself through your TeX distribution's package manager.
+```sh
+perl "$(kpsewhich --format=texmfscripts paperlessngx-uninit)"
+```
+
+It removes only the managed hook between `# BEGIN paperlessngx latexmk hook`
+and `# END paperlessngx latexmk hook`, preserving other project settings. If
+the hook was the entire `latexmkrc`, the file is removed as well. The command
+is safe to rerun. A previously bootstrapped project can also keep the hook
+without breaking `latexmk` after package removal, but the hook remains until
+cleaned up. If the package is already uninstalled, remove the managed block
+manually from each project's `latexmkrc`.
+
+After cleaning project hooks, uninstall the package through your TeX
+distribution's package manager.
 Documents that still load `paperlessngx` or use `\paperlessattachment` still
 need the package to compile.
 The source-adjacent `*.paperless.lock` files are persistent project metadata

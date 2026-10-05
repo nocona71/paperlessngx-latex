@@ -50,14 +50,19 @@ network access and does not require shell escape.
 
 \section{Uninstalling}
 
-With the current bootstrap hook, no de-bootstrap is required: if the package's
-latexmk configuration is no longer installed, the project hook skips it. To
-remove the project hook too, delete the block between the
+Before uninstalling, run the de-bootstrap command from each bootstrapped
+project directory:
+
+\begin{verbatim}
+perl "$(kpsewhich --format=texmfscripts paperlessngx-uninit)"
+\end{verbatim}
+
+It removes only the managed hook between the
 \texttt{\# BEGIN paperlessngx latexmk hook} and
-\texttt{\# END paperlessngx latexmk hook} markers, preserving any other
-project settings. For projects bootstrapped with an older package version,
-rerun the current bootstrap while the package is installed to update its
-managed hook before uninstalling. Documents that still use
+\texttt{\# END paperlessngx latexmk hook} markers, preserving other project
+settings and deleting the \texttt{latexmkrc} if it contains nothing else. It is
+safe to rerun. If the package has already been uninstalled, remove the managed
+block manually from each project. Documents that still use
 \texttt{paperlessngx} commands still require the package to compile.
 Source-adjacent lockfiles are persistent project metadata; generated maps and
 cached PDFs are disposable.
