@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/nocona71/paperlessngx-latex/compare/paperlessngx-v1.0.0...paperlessngx-v1.1.0) (2026-10-05)
+
+
+### Features
+
+* add CTAN release workflow and integrate with Release Please for versioned asset management ([#22](https://github.com/nocona71/paperlessngx-latex/issues/22)) ([06eb233](https://github.com/nocona71/paperlessngx-latex/commit/06eb233c799935420e1da34ad5c8639e97595479))
+
 ## 1.0.0 (2026-10-05)
 
 
