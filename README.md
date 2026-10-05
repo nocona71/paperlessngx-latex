@@ -81,6 +81,17 @@ For the opt-in real-server installation and smoke-test walkthrough, see
 [docs/manual-smoke-test.md](docs/manual-smoke-test.md), which configures the
 Paperless-ngx connection through `pngx auth login`.
 
+## Releases
+
+This project uses conventional commits plus Release Please to keep versioning and
+changelog generation low-friction. Merge pull requests to `main` with
+`feat:`, `fix:`, `docs:` or similar conventional commit messages; Release Please
+creates or updates the release PR, bumps the version, updates
+`CHANGELOG.md`, and tags the corresponding GitHub release when the PR is merged.
+
+The package version is tracked in `VERSION`, which Release Please keeps in sync
+with the generated tag.
+
 ## Development
 
 The canonical development environment is the VS Code Dev Container.

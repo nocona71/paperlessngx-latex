@@ -4,6 +4,8 @@ All notable changes to this project will be documented here.
 
 ## Unreleased
 
+- Add release automation via conventional commits + Release Please for versioning,
+  changelog generation and GitHub tag/release management.
 - Implement current-document attachment resolution through `pngx` and `latexmk`,
   with disposable downloaded PDFs, a generated map, and fixture-backed
   end-to-end coverage.
