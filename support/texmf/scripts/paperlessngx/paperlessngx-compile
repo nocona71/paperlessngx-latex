@@ -1,0 +1,46 @@
+#!/usr/bin/env perl
+use strict;
+use warnings;
+
+use Config qw(%Config);
+use File::Basename qw(dirname);
+use File::Spec;
+
+if (@ARGV < 2) {
+  die "usage: paperlessngx-compile <engine> <engine-arguments...>\n";
+}
+
+my $engine = shift @ARGV;
+my @engine_args = @ARGV;
+my $source_file;
+my $output_dir = 'build';
+for (my $index = 0; $index < @engine_args; ++$index) {
+  my $argument = $engine_args[$index];
+  $source_file = $argument if $argument =~ /\.tex\z/;
+  if ($argument =~ /\A-(?:output-directory|outdir)=(.*)\z/) {
+    $output_dir = $1;
+  } elsif ($argument eq '-output-directory' || $argument eq '-outdir') {
+    die "paperlessngx: missing directory after $argument\n"
+      if $index + 1 >= @engine_args;
+    $output_dir = $engine_args[++$index];
+  }
+}
+
+die "paperlessngx: could not identify the TeX source passed by latexmk\n"
+  if !defined($source_file);
+
+my $script_dir = dirname(__FILE__);
+my $resolver = File::Spec->catfile($script_dir, 'paperlessngx-resolve');
+my $resolver_status = system {$^X} $^X, $resolver, $source_file, $output_dir;
+die "paperlessngx: could not run the resolver: $!\n"
+  if $resolver_status == -1;
+die "paperlessngx: resolver terminated by signal "
+  . ($resolver_status & 127) . "\n"
+  if $resolver_status & 127;
+exit($resolver_status >> 8) if ($resolver_status >> 8) != 0;
+
+my $path_separator = $Config{path_sep};
+$ENV{TEXINPUTS} = $output_dir . '//' . $path_separator
+  . ($ENV{TEXINPUTS} // '');
+exec {$engine} $engine, @engine_args
+  or die "paperlessngx: could not start $engine: $!\n";

@@ -14,8 +14,10 @@
     \else
       \PackageError{paperlessngx}
         {No~local~file~was~resolved~for~Paperless~document~#2.\MessageBreak
-         The~generated~paperlessngx-map.tex~may~be~missing~or~stale}
-        {Build~with~latexmk~and~ensure~pngx~is~installed~and~configured.}
+         The~generated~paperlessngx-map.tex~may~be~missing~or~stale.\MessageBreak
+         If~not~bootstrapped,~run~this~helper~in~the~project~directory:\MessageBreak
+         paperlessngx-init}
+        {See~the~package~README~section~"Build~an~attachment"~for~the~bootstrap~command.}
     \fi
   }
 
@@ -26,8 +28,10 @@
     \else
       \PackageError{paperlessngx}
         {No~local~file~was~resolved~for~Paperless~document~#2~version~#3.\MessageBreak
-         The~generated~paperlessngx-map.tex~may~be~missing~or~stale}
-        {Build~with~latexmk~and~ensure~pngx~is~installed~and~configured.}
+         The~generated~paperlessngx-map.tex~may~be~missing~or~stale.\MessageBreak
+         If~not~bootstrapped,~run~this~helper~in~the~project~directory:\MessageBreak
+         paperlessngx-init}
+        {See~the~package~README~section~"Build~an~attachment"~for~the~bootstrap~command.}
     \fi
   }
 

@@ -1,0 +1,104 @@
+#!/usr/bin/env perl
+use strict;
+use warnings;
+
+use Cwd qw(getcwd);
+use File::Spec;
+use File::Temp qw(tempfile);
+
+my $latexmk_config = `kpsewhich --format=texmfscripts paperlessngx.latexmkrc`;
+my $kpsewhich_status = $?;
+chomp $latexmk_config;
+if ($kpsewhich_status != 0 || !$latexmk_config || !-f $latexmk_config) {
+  die "paperlessngx: cannot locate the installed latexmk configuration; "
+    . "install the paperlessngx TDS package and ensure TeX can find it\n";
+}
+
+my $directory = getcwd();
+my $project_config = File::Spec->catfile($directory, 'latexmkrc');
+die "paperlessngx: refusing to modify symlink $project_config\n"
+  if -l $project_config;
+
+my $begin_marker = '# BEGIN paperlessngx latexmk hook';
+my $end_marker = '# END paperlessngx latexmk hook';
+my $hook = <<'LATEXMKRC';
+# BEGIN paperlessngx latexmk hook
+my $paperlessngx_latexmkrc
+  = `kpsewhich --format=texmfscripts paperlessngx.latexmkrc`;
+my $paperlessngx_kpsewhich_status = $?;
+my $paperlessngx_kpsewhich_exit = $paperlessngx_kpsewhich_status >> 8;
+chomp $paperlessngx_latexmkrc;
+die "paperlessngx: kpsewhich could not search for the latexmk configuration\n"
+  if $paperlessngx_kpsewhich_status == -1
+    || ($paperlessngx_kpsewhich_status & 127)
+    || ($paperlessngx_kpsewhich_exit != 0
+      && $paperlessngx_kpsewhich_exit != 1)
+    || ($paperlessngx_kpsewhich_exit == 1 && $paperlessngx_latexmkrc);
+require $paperlessngx_latexmkrc if $paperlessngx_latexmkrc;
+# END paperlessngx latexmk hook
+LATEXMKRC
+
+my $existing = '';
+my $has_existing_file = -e $project_config;
+if ($has_existing_file) {
+  open my $input, '<:encoding(UTF-8)', $project_config
+    or die "paperlessngx: cannot read $project_config: $!\n";
+  local $/;
+  $existing = <$input>;
+  close $input
+    or die "paperlessngx: cannot close $project_config: $!\n";
+  $existing = '' if !defined $existing;
+}
+
+my $begin_count = () = $existing =~ /^\Q$begin_marker\E\r?$/mg;
+my $end_count = () = $existing =~ /^\Q$end_marker\E\r?$/mg;
+my $action;
+if ($begin_count || $end_count) {
+  if ($begin_count != 1 || $end_count != 1) {
+    die "paperlessngx: found an incomplete hook in $project_config; "
+      . "repair it before retrying\n";
+  }
+  my $managed_hook = qr/^\Q$begin_marker\E\r?\n.*?^\Q$end_marker\E\r?\n?/ms;
+  my ($current_hook) = $existing =~ /($managed_hook)/;
+  die "paperlessngx: found an incomplete hook in $project_config; "
+    . "repair it before retrying\n"
+    if !defined $current_hook;
+  if ($current_hook =~ s/\r\n/\n/gr eq $hook) {
+    print "paperlessngx: latexmk hook already current in $project_config\n";
+    exit 0;
+  }
+  $existing =~ s/$managed_hook/$hook/
+    or die "paperlessngx: cannot update the managed hook in $project_config\n";
+  $action = 'updated';
+} else {
+  if (length($existing) && $existing !~ /\n\z/) {
+    $existing .= "\n";
+  }
+  $existing .= $hook;
+  $action = 'added';
+}
+
+my $mode = 0644;
+if ($has_existing_file) {
+  my @metadata = stat $project_config;
+  die "paperlessngx: cannot inspect $project_config: $!\n"
+    if !@metadata;
+  $mode = $metadata[2] & 07777;
+}
+
+my ($output, $temporary_file) = tempfile(
+  '.paperlessngx-latexmkrc-XXXXXX',
+  DIR => $directory,
+  UNLINK => 0,
+);
+binmode $output, ':encoding(UTF-8)'
+  or die "paperlessngx: cannot write temporary project configuration: $!\n";
+print {$output} $existing
+  or die "paperlessngx: cannot write temporary project configuration: $!\n";
+close $output
+  or die "paperlessngx: cannot close temporary project configuration: $!\n";
+chmod $mode, $temporary_file
+  or die "paperlessngx: cannot set permissions on $temporary_file: $!\n";
+rename $temporary_file, $project_config
+  or die "paperlessngx: cannot update $project_config: $!\n";
+print "paperlessngx: $action latexmk hook in $project_config\n";

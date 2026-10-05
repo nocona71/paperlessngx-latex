@@ -10,11 +10,10 @@ smoke:
 	./scripts/smoke-tex
 
 doc:
-	l3build doc
+	./scripts/run-l3build doc
 
 package:
-	l3build ctan
-	mv -f paperlessngx-ctan.zip build/
+	./scripts/run-l3build ctan
 
 install:
 	l3build install

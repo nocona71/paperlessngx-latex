@@ -13,7 +13,10 @@ import unittest
 class PngxContract(unittest.TestCase):
     def setUp(self):
         self.root = Path(__file__).resolve().parents[1]
-        self.resolver = self.root / "scripts/paperlessngx-resolve"
+        self.resolver = (
+            self.root
+            / "support/texmf/scripts/paperlessngx/paperlessngx-resolve"
+        )
         self.fixture = self.root / "testfiles/fixtures/bin/pngx"
         self.tempdir = tempfile.TemporaryDirectory()
         self.work = Path(self.tempdir.name)
@@ -81,11 +84,102 @@ class PngxContract(unittest.TestCase):
         )
 
     def test_version_gate_prevents_download_with_unsupported_cli(self):
-        result = self.run_resolver(PNGX_FIXTURE_VERSION="0.11.9")
+        result = self.run_resolver(PNGX_FIXTURE_VERSION="0.11.0")
 
         self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertIn("pngx 0.12.0 or later is required; found 0.11.9", result.stderr)
+        self.assertIn("pngx 0.11.1 or later is required; found 0.11.0", result.stderr)
         self.assertEqual(self.log.read_text(encoding="utf-8").splitlines(), ["version"])
+        self.assertFalse((self.work / "build/paperlessngx-map.tex").exists())
+
+    def test_legacy_cli_pins_current_pdf_and_reuses_the_snapshot(self):
+        result = self.run_resolver(PNGX_FIXTURE_VERSION="0.11.1")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        output = self.work / "build/paperlessngx-cache/1690/current.pdf"
+        self.assertEqual(output.read_bytes(), self.pdf.read_bytes())
+        self.assertEqual(
+            self.log.read_text(encoding="utf-8").splitlines(),
+            [
+                "version",
+                "PNGX_JSON_ERRORS=true documents download 1690 --file "
+                "build/paperlessngx-cache/1690/current.pdf",
+            ],
+        )
+        lock_path = self.work / "document.paperless.lock"
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+        checksum = hashlib.sha256(self.pdf.read_bytes()).hexdigest()
+        self.assertEqual(lock["format_version"], 3)
+        self.assertEqual(
+            lock["documents"]["1690"],
+            {"mode": "current-pdf", "pdf_sha256": checksum},
+        )
+        self.assertIn(
+            "{build/paperlessngx-cache/1690/current.pdf}",
+            (self.work / "build/paperlessngx-map.tex").read_text(encoding="utf-8"),
+        )
+
+        self.log.unlink()
+        second = self.run_resolver(PNGX_FIXTURE_VERSION="0.11.1")
+
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertFalse(self.log.exists())
+
+    def test_legacy_cli_recreates_only_the_locked_snapshot(self):
+        first = self.run_resolver(PNGX_FIXTURE_VERSION="0.11.1")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        lock_path = self.work / "document.paperless.lock"
+        lock_before = lock_path.read_bytes()
+        output = self.work / "build/paperlessngx-cache/1690/current.pdf"
+        output.unlink()
+        Path(f"{output}.sha256").unlink()
+        self.log.unlink()
+
+        second = self.run_resolver(PNGX_FIXTURE_VERSION="0.11.1")
+
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertEqual(output.read_bytes(), self.pdf.read_bytes())
+        self.assertEqual(lock_path.read_bytes(), lock_before)
+        self.assertEqual(
+            self.log.read_text(encoding="utf-8").splitlines(),
+            [
+                "version",
+                "PNGX_JSON_ERRORS=true documents download 1690 --file "
+                "build/paperlessngx-cache/1690/current.pdf",
+            ],
+        )
+
+    def test_legacy_cli_fails_closed_if_current_pdf_changed_after_cache_loss(self):
+        first = self.run_resolver(PNGX_FIXTURE_VERSION="0.11.1")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        lock_path = self.work / "document.paperless.lock"
+        lock_before = lock_path.read_bytes()
+        output = self.work / "build/paperlessngx-cache/1690/current.pdf"
+        output.unlink()
+        Path(f"{output}.sha256").unlink()
+        self.pdf.write_bytes(b"%PDF-1.4\nchanged fixture\n%%EOF\n")
+
+        result = self.run_resolver(PNGX_FIXTURE_VERSION="0.11.1")
+
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("no longer matches the snapshot pinned", result.stderr)
+        self.assertFalse(output.exists())
+        self.assertEqual(lock_path.read_bytes(), lock_before)
+
+    def test_legacy_cli_rejects_explicit_file_versions(self):
+        self.document.write_text(
+            "\\documentclass{article}\n"
+            "\\begin{document}\n"
+            "\\paperlessattachment{1690}{1654}\n"
+            "\\end{document}\n",
+            encoding="utf-8",
+        )
+
+        result = self.run_resolver(PNGX_FIXTURE_VERSION="0.11.1")
+
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("explicit file-version references require pngx 0.12.0", result.stderr)
+        self.assertEqual(self.log.read_text(encoding="utf-8").splitlines(), ["version"])
+        self.assertFalse((self.work / "document.paperless.lock").exists())
         self.assertFalse((self.work / "build/paperlessngx-map.tex").exists())
 
     def test_first_build_locks_current_version_and_downloads_it(self):
@@ -302,7 +396,7 @@ class PngxContract(unittest.TestCase):
         )
 
         self.assertEqual(result.returncode, 127, result.stderr)
-        self.assertIn("pngx 0.12.0 or later", result.stderr)
+        self.assertIn("pngx 0.11.1 or later", result.stderr)
         self.assertIn("pngx auth login", result.stderr)
 
     def test_explicit_version_reference_downloads_without_creating_a_lock(self):
