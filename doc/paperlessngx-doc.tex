@@ -28,13 +28,38 @@ downloaded PDF and generated mapping.
 \paperlessattachment[pages=1-2]{1339}{1654}
 \end{verbatim}
 
-Install and configure \texttt{pngx} 0.12.0 or later, then run
-\texttt{latexmk document.tex} from this repository checkout. For a separate
-document project, copy the supplied \texttt{latexmkrc} and set
-\texttt{PAPERLESSNGX\_ROOT} to the checkout path. The resolver downloads
-attachments to the disposable \texttt{build/} directory before TeX runs and
-stores implicit version selections in a persistent \texttt{*.paperless.lock}
-file next to the root source. TeX itself performs no network access and does
-not require shell escape.
+Install and configure \texttt{pngx} 0.11.1 or later and the package's TDS
+archive. Unversioned references use the current archived PDF; explicit file
+versions require \texttt{pngx} 0.12.0 or later. From the project directory, run
+the bootstrap once to create or extend the project's \texttt{latexmkrc}:
+
+\begin{verbatim}
+perl "$(kpsewhich --format=texmfscripts paperlessngx-init)"
+latexmk document.tex
+\end{verbatim}
+
+If an attachment build reports that no local file was resolved, check that the
+project bootstrap ran successfully. The error help points to
+\texttt{paperlessngx-init}; the command above creates the project hook needed
+for the resolver to run before TeX.
+
+The resolver downloads attachments to the disposable \texttt{build/} directory
+before TeX runs and records pinned versions or PDF checksums in a persistent
+\texttt{*.paperless.lock} file next to the root source. TeX itself performs no
+network access and does not require shell escape.
+
+\section{Uninstalling}
+
+With the current bootstrap hook, no de-bootstrap is required: if the package's
+latexmk configuration is no longer installed, the project hook skips it. To
+remove the project hook too, delete the block between the
+\texttt{\# BEGIN paperlessngx latexmk hook} and
+\texttt{\# END paperlessngx latexmk hook} markers, preserving any other
+project settings. For projects bootstrapped with an older package version,
+rerun the current bootstrap while the package is installed to update its
+managed hook before uninstalling. Documents that still use
+\texttt{paperlessngx} commands still require the package to compile.
+Source-adjacent lockfiles are persistent project metadata; generated maps and
+cached PDFs are disposable.
 
 \end{document}

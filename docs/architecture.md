@@ -27,20 +27,22 @@ generated mapping and version-keyed cache below latexmk's configured auxiliary
 directory (default `build/`). `paperlessngx.sty` consumes only that local
 mapping and the local files.
 
-The `latexmkrc` project configuration enables this flow with a normal
-`latexmk document.tex` command. TeX itself does not access the network, start
-processes, or require shell escape. When there are no attachment references,
-the resolver exits without invoking `pngx` or creating Paperless cache/map
-files. Set latexmk's output and auxiliary directories together when relocating
-the build products.
+The packaged `paperlessngx.latexmkrc` enables this flow through `latexmk` and
+locates the installed helper scripts from the TeX distribution. The
+`paperlessngx-init` command adds a project-local `latexmkrc` hook once, after
+which ordinary `latexmk` commands load the installed configuration. TeX itself
+does not access the network, start processes, or require shell escape. When
+there are no attachment references, the resolver exits without invoking
+`pngx` or creating Paperless cache/map files. Set latexmk's output and
+auxiliary directories together when relocating the build products.
 
 ## State model
 
 Source-controlled state:
 
 - LaTeX source
-- `*.paperless.lock` file containing format version, document IDs, selected
-  file-version IDs, original checksums and archive checksums
+- `*.paperless.lock` file containing format version, document IDs, and either
+  selected file-version IDs/checksums or a current-PDF snapshot checksum
 
 Generated state:
 
@@ -76,3 +78,8 @@ its PDF structure is valid and its local SHA-256 sidecar matches the file.
 New archived downloads are also checked against Paperless's archive checksum
 (or the original checksum when the version has no archive), which is retained
 in the lockfile.
+
+When only pngx 0.11.x is available, lockfile format 3 pins the current archived
+PDF by its downloaded SHA-256. If that disposable cache is lost after the
+Paperless document changes, the resolver fails rather than silently using a
+different PDF; historical restoration requires pngx 0.12.0 or later.

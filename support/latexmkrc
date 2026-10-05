@@ -2,11 +2,20 @@ use Cwd qw(abs_path);
 use File::Basename qw(dirname);
 
 my $paperlessngx_root = abs_path(dirname(__FILE__) . "/..");
-my $paperlessngx_compile = "$paperlessngx_root/scripts/paperlessngx-compile";
+my $paperlessngx_compile
+  = "$paperlessngx_root/support/texmf/scripts/paperlessngx/paperlessngx-compile";
 
-$pdflatex = "'$paperlessngx_compile' pdflatex %O %S";
-$lualatex = "'$paperlessngx_compile' lualatex %O %S";
-$xelatex = "'$paperlessngx_compile' xelatex %O %S";
+sub paperlessngx_shell_quote {
+  my ($value) = @_;
+  $value =~ s/'/'\\''/g;
+  return "'$value'";
+}
+
+my $perl = paperlessngx_shell_quote($^X);
+my $compile = paperlessngx_shell_quote($paperlessngx_compile);
+$pdflatex = "$perl $compile pdflatex %O %S";
+$lualatex = "$perl $compile lualatex %O %S";
+$xelatex = "$perl $compile xelatex %O %S";
 $pdf_mode = 1;
 
 $out_dir = 'build';

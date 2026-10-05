@@ -49,6 +49,10 @@ class Packaging(unittest.TestCase):
                 "paperlessngx/LICENSE",
                 "paperlessngx/paperlessngx-doc.tex",
                 "paperlessngx/paperlessngx-doc.pdf",
+                "paperlessngx/scripts/paperlessngx/paperlessngx.latexmkrc",
+                "paperlessngx/scripts/paperlessngx/paperlessngx-compile",
+                "paperlessngx/scripts/paperlessngx/paperlessngx-init",
+                "paperlessngx/scripts/paperlessngx/paperlessngx-resolve",
             }
             with zipfile.ZipFile(ctan_archive) as archive:
                 ctan_files = set(archive.namelist())
@@ -78,6 +82,9 @@ class Packaging(unittest.TestCase):
                 self.assertTrue(
                     {
                         "tex/latex/paperlessngx/paperlessngx.sty",
+                        "scripts/paperlessngx/paperlessngx-compile",
+                        "scripts/paperlessngx/paperlessngx-init",
+                        "scripts/paperlessngx/paperlessngx-resolve",
                         "doc/latex/paperlessngx/README.md",
                         "doc/latex/paperlessngx/LICENSE",
                         "doc/latex/paperlessngx/paperlessngx-doc.pdf",
@@ -134,6 +141,258 @@ class Packaging(unittest.TestCase):
             )
             self.assertEqual(smoke.returncode, 0, smoke.stdout + smoke.stderr)
             self.assertTrue((smoke_dir / "install-smoke.pdf").is_file())
+
+            fixture_dir = Path(directory) / "fixture"
+            fixture_dir.mkdir()
+            subprocess.run(
+                [
+                    "pdflatex",
+                    "-interaction=nonstopmode",
+                    "-halt-on-error",
+                    "-output-directory",
+                    str(fixture_dir),
+                    str(project / "testfiles/fixtures/attachment.tex"),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            package_smoke = Path(directory) / "package-smoke"
+            package_smoke.mkdir()
+            (package_smoke / "package-smoke.tex").write_text(
+                "\\documentclass{article}\n"
+                "\\usepackage{paperlessngx}\n"
+                "\\begin{document}\n"
+                "Before.\n"
+                "\\paperlessattachment{1690}\n"
+                "After.\n"
+                "\\end{document}\n",
+                encoding="utf-8",
+            )
+            environment["PATH"] = (
+                f"{project / 'testfiles/fixtures/bin'}"
+                f"{os.pathsep}{environment['PATH']}"
+            )
+            environment["PAPERLESSNGX_FIXTURE_PDF"] = str(
+                fixture_dir / "attachment.pdf"
+            )
+            environment["PNGX_CALL_LOG"] = str(package_smoke / "pngx-calls")
+            environment["PNGX_FIXTURE_VERSION"] = "0.11.1"
+            environment.pop("PAPERLESSNGX_ROOT", None)
+            unbootstrapped = Path(directory) / "unbootstrapped"
+            unbootstrapped.mkdir()
+            (unbootstrapped / "unbootstrapped.tex").write_text(
+                "\\documentclass{article}\n"
+                "\\usepackage{paperlessngx}\n"
+                "\\begin{document}\n"
+                "\\paperlessattachment{1690}\n"
+                "\\end{document}\n",
+                encoding="utf-8",
+            )
+            isolated_home = Path(directory) / "empty-home"
+            isolated_home.mkdir()
+            unbootstrapped_environment = environment.copy()
+            unbootstrapped_environment["HOME"] = str(isolated_home)
+            unbootstrapped_environment["PNGX_CALL_LOG"] = str(
+                unbootstrapped / "pngx-calls"
+            )
+            unbootstrapped_build = subprocess.run(
+                [
+                    "latexmk",
+                    "-g",
+                    "-pdf",
+                    "-outdir=build",
+                    "-auxdir=build",
+                    "unbootstrapped.tex",
+                ],
+                cwd=unbootstrapped,
+                check=False,
+                capture_output=True,
+                text=True,
+                env=unbootstrapped_environment,
+            )
+            unbootstrapped_output = (
+                unbootstrapped_build.stdout + unbootstrapped_build.stderr
+            )
+            self.assertNotEqual(unbootstrapped_build.returncode, 0)
+            self.assertIn("No local file was resolved", unbootstrapped_output)
+            self.assertIn("paperlessngx-init", unbootstrapped_output)
+            self.assertFalse((unbootstrapped / "pngx-calls").exists())
+            self.assertFalse(
+                (unbootstrapped / "build/paperlessngx-map.tex").exists()
+            )
+
+            setup_helper = subprocess.run(
+                [
+                    "kpsewhich",
+                    "--format=texmfscripts",
+                    "paperlessngx-init",
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+                env=environment,
+            ).stdout.strip()
+            self.assertTrue(setup_helper)
+            setup = subprocess.run(
+                ["perl", setup_helper],
+                cwd=package_smoke,
+                check=False,
+                capture_output=True,
+                text=True,
+                env=environment,
+            )
+            self.assertEqual(setup.returncode, 0, setup.stdout + setup.stderr)
+            project_rc = package_smoke / "latexmkrc"
+            self.assertTrue(project_rc.is_file())
+            configured_rc = project_rc.read_text(encoding="utf-8")
+            self.assertIn("# BEGIN paperlessngx latexmk hook", configured_rc)
+            self.assertIn(
+                "require $paperlessngx_latexmkrc if $paperlessngx_latexmkrc;",
+                configured_rc,
+            )
+
+            existing_project = Path(directory) / "existing-project"
+            existing_project.mkdir()
+            existing_rc = existing_project / "latexmkrc"
+            existing_rc.write_text(
+                "# Existing project configuration.\n",
+                encoding="utf-8",
+            )
+            existing_setup = subprocess.run(
+                ["perl", setup_helper],
+                cwd=existing_project,
+                check=False,
+                capture_output=True,
+                text=True,
+                env=environment,
+            )
+            self.assertEqual(
+                existing_setup.returncode,
+                0,
+                existing_setup.stdout + existing_setup.stderr,
+            )
+            existing_configured_rc = existing_rc.read_text(encoding="utf-8")
+            self.assertTrue(
+                existing_configured_rc.startswith(
+                    "# Existing project configuration.\n"
+                )
+            )
+            setup_again = subprocess.run(
+                ["perl", setup_helper],
+                cwd=existing_project,
+                check=False,
+                capture_output=True,
+                text=True,
+                env=environment,
+            )
+            self.assertEqual(
+                setup_again.returncode,
+                0,
+                setup_again.stdout + setup_again.stderr,
+            )
+            self.assertEqual(
+                existing_rc.read_text(encoding="utf-8"),
+                existing_configured_rc,
+            )
+
+            old_hook_project = Path(directory) / "old-hook-project"
+            old_hook_project.mkdir()
+            old_hook_rc = old_hook_project / "latexmkrc"
+            old_hook_rc.write_text(
+                "# Existing project configuration.\n"
+                "# BEGIN paperlessngx latexmk hook\n"
+                "my $paperlessngx_latexmkrc\n"
+                "  = `kpsewhich --format=texmfscripts paperlessngx.latexmkrc`;\n"
+                "my $paperlessngx_kpsewhich_status = $?;\n"
+                "chomp $paperlessngx_latexmkrc;\n"
+                "die \"paperlessngx: cannot locate the installed latexmk "
+                "configuration\\n\"\n"
+                "  if $paperlessngx_kpsewhich_status != 0 "
+                "|| !$paperlessngx_latexmkrc;\n"
+                "require $paperlessngx_latexmkrc;\n"
+                "# END paperlessngx latexmk hook\n",
+                encoding="utf-8",
+            )
+            upgrade = subprocess.run(
+                ["perl", setup_helper],
+                cwd=old_hook_project,
+                check=False,
+                capture_output=True,
+                text=True,
+                env=environment,
+            )
+            self.assertEqual(upgrade.returncode, 0, upgrade.stdout + upgrade.stderr)
+            upgraded_rc = old_hook_rc.read_text(encoding="utf-8")
+            self.assertTrue(
+                upgraded_rc.startswith("# Existing project configuration.\n")
+            )
+            self.assertIn(
+                "require $paperlessngx_latexmkrc if $paperlessngx_latexmkrc;",
+                upgraded_rc,
+            )
+            self.assertEqual(upgraded_rc.count("# BEGIN paperlessngx latexmk hook"), 1)
+
+            package_build = subprocess.run(
+                [
+                    "latexmk",
+                    "package-smoke.tex",
+                ],
+                cwd=package_smoke,
+                check=False,
+                capture_output=True,
+                text=True,
+                env=environment,
+            )
+            self.assertEqual(
+                package_build.returncode,
+                0,
+                package_build.stdout + package_build.stderr,
+            )
+            self.assertTrue(
+                (package_smoke / "build/paperlessngx-map.tex").is_file()
+            )
+            attached_text = subprocess.run(
+                [
+                    "pdftotext",
+                    str(package_smoke / "build/package-smoke.pdf"),
+                    "-",
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+            self.assertIn("Before.", attached_text)
+            self.assertIn("Paperless attachment fixture content.", attached_text)
+            self.assertIn("After.", attached_text)
+
+            missing_config_bin = Path(directory) / "missing-config-bin"
+            missing_config_bin.mkdir()
+            kpsewhich_stub = missing_config_bin / "kpsewhich"
+            kpsewhich_stub.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+            kpsewhich_stub.chmod(0o755)
+            uninstalled_environment = environment.copy()
+            uninstalled_environment["HOME"] = str(isolated_home)
+            uninstalled_environment["PATH"] = (
+                f"{missing_config_bin}{os.pathsep}{environment['PATH']}"
+            )
+            uninstalled_rc_load = subprocess.run(
+                ["latexmk", "-C", "package-smoke.tex"],
+                cwd=package_smoke,
+                check=False,
+                capture_output=True,
+                text=True,
+                env=uninstalled_environment,
+            )
+            uninstalled_output = (
+                uninstalled_rc_load.stdout + uninstalled_rc_load.stderr
+            )
+            self.assertEqual(
+                uninstalled_rc_load.returncode,
+                0,
+                uninstalled_output,
+            )
+            self.assertIn("latexmkrc", uninstalled_output)
 
 
 if __name__ == "__main__":

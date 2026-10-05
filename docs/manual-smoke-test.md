@@ -7,7 +7,8 @@ and need no Paperless server or credentials.
 ## Prerequisites
 
 - A reachable Paperless-ngx server.
-- `pngx` 0.12.0 or later on `PATH`, with version support.
+- `pngx` 0.11.1 or later on `PATH`; use 0.12.0 or later for explicit
+  file-version references.
 - A Paperless document ID that your account can download and whose archived
   document is a PDF.
 - The repository's LaTeX dependencies (`make check` can verify these).
@@ -60,8 +61,9 @@ next build. Remove generated files with `make clean` when finished.
 
 ## Troubleshooting
 
-- **`pngx` missing or too old:** install pngx 0.12.0 or later and ensure it is
-  on `PATH`; check with `pngx --version`.
+- **`pngx` missing or too old:** install pngx 0.11.1 or later and ensure it is
+  on `PATH`; explicit file-version references require 0.12.0 or later. Check
+  with `pngx --version`.
 - **Authentication or server error:** run `pngx auth status`, then repeat
   `pngx auth login`. Confirm the server URL is reachable from this machine and
   that the token has document read/download access.

@@ -26,6 +26,10 @@ All notable changes to this project will be documented here.
 
 ## Unreleased
 
+- Keep project latexmk hooks harmless when the package configuration is
+  uninstalled, and upgrade previously generated hooks on bootstrap reruns.
+- Add a packaged per-project bootstrap so installed users can build with
+  ordinary `latexmk` without manually selecting the package RC file.
 - Add explicit Paperless file-version attachments, implicit source-adjacent
   version lockfiles and integrity-checked version-keyed cache reuse.
 - Add release automation via conventional commits + Release Please for versioning,

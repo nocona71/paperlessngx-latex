@@ -42,37 +42,63 @@ TeX itself must not access the network and must not require `--shell-escape`.
 
 ## Build an attachment
 
-The resolver requires `pngx` 0.12.0 or later with file-version support
+Unversioned attachments work with `pngx` 0.11.1 or later. With `pngx` 0.11.x,
+the resolver downloads the current archived PDF and records its SHA-256 in the
+lockfile. It reuses the cached snapshot; if the cache is lost after the
+Paperless document changes, the resolver fails rather than silently attaching
+the new file. `pngx` 0.12.0 or later adds explicit file-version selection and
+the ability to restore a pinned historical version
 ([upstream support work](https://github.com/lukasmalkmus/pngx/issues/35)).
-That release is not yet published; until it is available, real Paperless builds
-cannot use this resolver version. Once installed, configure it with
-`pngx auth login`. From this repository checkout, run:
+Configure `pngx` with `pngx auth login`.
+
+Install the package's TDS archive using your TeX distribution's package
+manager. The archive includes the resolver, `latexmk` configuration, and a
+project bootstrap helper, so a separate checkout of this repository is not
+needed. From the project directory, run the bootstrap command once:
+
+```sh
+perl "$(kpsewhich --format=texmfscripts paperlessngx-init)"
+```
+
+This creates or extends the project's `latexmkrc` without replacing existing
+contents. It resolves the installed configuration through `kpsewhich`, so the
+project configuration does not contain a machine-specific installation path.
+Rerunning the bootstrap updates its managed hook while preserving the rest of
+the project configuration.
+After that, build normally:
 
 ```sh
 latexmk document.tex
 ```
 
-The included `latexmkrc` invokes the resolver before each TeX engine run. It
-stores selected versions in the source-adjacent `document.paperless.lock` and
-downloads exact versions to
-`build/paperlessngx-cache/<document-id>/<version-id>.pdf`. The generated map
-and cache are disposable; the lockfile is persistent source metadata and
-should be archived with the TeX source. Rebuilds use the locked version even
-when Paperless has newer versions. To refresh an implicit reference, remove
-its entry from the lockfile before rebuilding. Neither TeX nor the LaTeX
-package contacts Paperless-ngx or invokes external programs.
+### If you ran `latexmk` before bootstrapping
+
+An attachment build may report that no local file was resolved and that
+`paperlessngx-map.tex` is missing or stale. This can happen when `latexmk` was
+run before the project hook was installed: the resolver did not run, so the
+message does not necessarily mean the Paperless document ID is wrong. Run the
+bootstrap command above from the project directory, then run `latexmk` again.
+See [Build an attachment](#build-an-attachment) for the setup steps.
+
+Configure TeXstudio or another editor to use `latexmk` from the project
+directory rather than calling pdfLaTeX directly. The build configuration
+invokes the resolver before each TeX engine run. It stores selected versions or
+current-PDF snapshot hashes in the source-adjacent `document.paperless.lock`.
+Versioned PDFs are downloaded to
+`build/paperlessngx-cache/<document-id>/<version-id>.pdf`; current snapshots
+use `current.pdf`. The generated map and cache are disposable; the lockfile is
+persistent source metadata and should be archived with the TeX source. Rebuilds
+reuse the pinned content and never silently replace it with a newer file. To
+refresh an implicit reference, remove its entry from the lockfile before
+rebuilding. Neither TeX nor the LaTeX package contacts Paperless-ngx or invokes
+external programs.
 
 Use `\paperlessattachment[pages=-]{1339}` to include all pages from the pinned
 version, or `\paperlessattachment[pages=1-2]{1339}{1654}` to choose a specific
 version. The optional first argument remains reserved for `pdfpages` options.
 
-For a separate TeX project, copy this repository's `latexmkrc` into that
-project and set `PAPERLESSNGX_ROOT` to this checkout's path before running
-`latexmk`.
-
-The default auxiliary/build directory is `build/`. To move all intermediate
-files, the resolver cache and the map to another directory, configure both
-latexmk output and auxiliary directories, for example:
+For a project using a custom output directory, pass matching latexmk output
+and auxiliary directories, for example:
 
 ```sh
 latexmk -outdir=artifacts -auxdir=artifacts document.tex
@@ -92,6 +118,24 @@ required.
 For the opt-in real-server installation and smoke-test walkthrough, see
 [docs/manual-smoke-test.md](docs/manual-smoke-test.md), which configures the
 Paperless-ngx connection through `pngx auth login`.
+
+## Uninstalling
+
+With the current bootstrap hook, no de-bootstrap is required: if the package's
+latexmk configuration is no longer installed, the project hook skips it. If
+you want to remove the project hook as well, delete the block between
+`# BEGIN paperlessngx latexmk hook` and `# END paperlessngx latexmk hook` from
+each project's `latexmkrc`, preserving any other project settings. If a project
+was bootstrapped with an older package version, rerun the current bootstrap
+while the package is installed to update its managed hook before uninstalling.
+
+Uninstall the package itself through your TeX distribution's package manager.
+Documents that still load `paperlessngx` or use `\paperlessattachment` still
+need the package to compile.
+The source-adjacent `*.paperless.lock` files are persistent project metadata
+and are not removed automatically; keep or delete them with the source as
+appropriate. Generated maps and cached PDFs are disposable and may be removed
+with the project's build directory.
 
 ## Releases
 
