@@ -78,11 +78,15 @@ This deletes all Paperless data in those volumes, not just E2E fixtures.
 
 Pull requests run `make check` and build the documentation first. Only after
 those checks pass does the `paperless-e2e` job start its Paperless version
-matrix (`3.2.1` and `latest`). Each matrix run installs `pngx` `0.12.0`,
-starts an isolated Paperless/Redis stack, runs `make e2e`, and removes the
-volumes even if the test fails.
+matrix (`3.2.1` and `latest`). Each matrix run installs `pngx` `0.11.1`, the
+minimum released version supported for current-PDF downloads, starts an
+isolated Paperless/Redis stack, runs `make e2e`, and removes the volumes even
+if the test fails.
 
 The normal `make check` suite remains offline and does not require Docker or a
 Paperless server. It uses a fake `pngx` executable to test the resolver's
 process contract; the live suite is specifically for validating the real
-service/API-to-PDF path.
+service/API-to-PDF path using `pngx`'s current-PDF mode. Explicit historical
+file-version support requires `pngx` `0.12.0` or later and is currently covered
+by the fake-process contract tests. Add a live `pngx` matrix entry when a
+versioned-download release is available.
