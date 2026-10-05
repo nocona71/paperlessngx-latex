@@ -12,5 +12,5 @@ python3 testfiles/test_devcontainer.py
 python3 testfiles/test_attachment_integration.py
 python3 testfiles/test_pngx_contract.py
 
-l3build check
+python3 testfiles/test_packaging.py
 ./scripts/smoke-tex

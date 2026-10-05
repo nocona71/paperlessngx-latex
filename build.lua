@@ -5,6 +5,7 @@ docfiledir = "doc"
 testfiledir = "testfiles"
 supportdir = "support"
 
+sourcefiles = { "paperlessngx.sty" }
 installfiles = { "paperlessngx.sty" }
 typesetfiles = { "paperlessngx-doc.tex" }
 

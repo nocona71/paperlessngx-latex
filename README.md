@@ -95,6 +95,10 @@ make package
 make clean
 ```
 
+`make check` also builds the CTAN archive in a temporary project copy and
+verifies its contents, TDS installation layout, and installed-package smoke
+test.
+
 `make package` writes the CTAN archive to `build/paperlessngx-ctan.zip`.
 
 One-time project bootstrap after creating the GitHub repository:
