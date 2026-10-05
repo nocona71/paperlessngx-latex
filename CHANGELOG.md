@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/nocona71/paperlessngx-latex/compare/paperlessngx-v1.1.0...paperlessngx-v1.2.0) (2026-10-05)
+
+
+### Features
+
+* make the CTAN package self-contained ([#25](https://github.com/nocona71/paperlessngx-latex/issues/25)) ([eb1dc9d](https://github.com/nocona71/paperlessngx-latex/commit/eb1dc9da5aaed411a3cfca38417b4ed7b28a8b56))
+
 ## [1.1.0](https://github.com/nocona71/paperlessngx-latex/compare/paperlessngx-v1.0.0...paperlessngx-v1.1.0) (2026-10-05)
 
 
