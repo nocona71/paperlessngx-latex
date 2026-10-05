@@ -69,10 +69,17 @@ latexmk -outdir=artifacts -auxdir=artifacts document.tex
 The resolver runs only when attachment references are found; a document
 without references does not invoke `pngx` or create Paperless cache/map files.
 
+Attachment builds are supported with pdfLaTeX (the latexmk default), LuaLaTeX
+(`latexmk -lualatex`) and XeLaTeX (`latexmk -xelatex`). The fixture-backed
+integration tests exercise PDF download and inclusion with all three engines,
+including when build outputs use a custom directory. The integration is
+engine-neutral: resolution happens in the build layer, and TeX only includes
+the prepared local PDF; no engine-specific network or process features are
+required.
+
 For the opt-in real-server installation and smoke-test walkthrough, see
-[docs/manual-smoke-test.md](docs/manual-smoke-test.md). The example `.env`
-contains only the server URL and document ID; `pngx auth login` prompts for the
-token separately.
+[docs/manual-smoke-test.md](docs/manual-smoke-test.md), which configures the
+Paperless-ngx connection through `pngx auth login`.
 
 ## Development
 
