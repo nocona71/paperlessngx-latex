@@ -2,7 +2,8 @@
 
 A LaTeX/CTAN package for attaching documents stored in Paperless-ngx.
 
-> Status: MVP implementation in progress.
+> Status: preparing the first CTAN submission. CTAN upload and acceptance
+> verification are maintainer actions.
 
 The intended user-facing API is deliberately small:
 
@@ -209,3 +210,9 @@ The supported `pngx` CLI contract is documented in
 ## License
 
 LaTeX Project Public License 1.3c or later. See [LICENSE](LICENSE).
+
+## Maintainer and support
+
+The current maintainer is [nocona71](https://github.com/nocona71). Report
+issues or request support through the
+[GitHub issue tracker](https://github.com/nocona71/paperlessngx-latex/issues).
