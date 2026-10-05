@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -24,6 +25,7 @@ class Packaging(unittest.TestCase):
                 "README.md",
                 "CHANGELOG.md",
                 "LICENSE",
+                "VERSION",
             ):
                 source = root / name
                 destination = project / name
@@ -31,6 +33,27 @@ class Packaging(unittest.TestCase):
                     shutil.copytree(source, destination)
                 else:
                     shutil.copy2(source, destination)
+
+            version_file = (project / "VERSION").read_text(
+                encoding="utf-8"
+            ).strip()
+            version_metadata = re.fullmatch(
+                r"([0-9]+\.[0-9]+\.[0-9]+)\s+# x-release-please-version",
+                version_file,
+            )
+            self.assertIsNotNone(version_metadata, version_file)
+            package_version = version_metadata.group(1)
+            style = (project / "tex/paperlessngx.sty").read_text(
+                encoding="utf-8"
+            )
+            package_metadata = re.search(
+                r"\\ProvidesPackage\{paperlessngx\}"
+                r"\[(\d{4}/\d{2}/\d{2}) v([0-9]+\.[0-9]+\.[0-9]+) ",
+                style,
+            )
+            self.assertIsNotNone(package_metadata, style)
+            self.assertEqual(package_metadata.group(2), package_version)
+            self.assertIn("# x-release-please-version", style)
 
             build = subprocess.run(
                 ["l3build", "ctan"],
@@ -49,6 +72,8 @@ class Packaging(unittest.TestCase):
                 "paperlessngx/LICENSE",
                 "paperlessngx/paperlessngx-doc.tex",
                 "paperlessngx/paperlessngx-doc.pdf",
+                "paperlessngx/minimal.tex",
+                "paperlessngx/manual-smoke.tex",
                 "paperlessngx/scripts/paperlessngx/paperlessngx.latexmkrc",
                 "paperlessngx/scripts/paperlessngx/paperlessngx-compile",
                 "paperlessngx/scripts/paperlessngx/paperlessngx-init",
@@ -57,7 +82,42 @@ class Packaging(unittest.TestCase):
             }
             with zipfile.ZipFile(ctan_archive) as archive:
                 ctan_files = set(archive.namelist())
+                shipped_license = archive.read("paperlessngx/LICENSE").decode(
+                    "utf-8"
+                )
+                shipped_manual = archive.read(
+                    "paperlessngx/paperlessngx-doc.tex"
+                ).decode("utf-8")
             self.assertEqual(ctan_files, expected_ctan_files)
+            self.assertEqual(
+                shipped_license, (project / "LICENSE").read_text(encoding="utf-8")
+            )
+            self.assertIn("The LaTeX Project Public License", shipped_license)
+            self.assertIn("CONDITIONS ON DISTRIBUTION AND MODIFICATION", shipped_license)
+            self.assertIn("NO WARRANTY", shipped_license)
+            self.assertIn("MAINTENANCE OF THE WORK", shipped_license)
+            self.assertGreater(len(shipped_license), 18000)
+            self.assertTrue(
+                " ".join(shipped_license.split()).endswith(
+                    "entitled to make reasonable conjectures as to which files "
+                    "comprise the Work."
+                )
+            )
+            for required_section in (
+                "Requirements and installation",
+                "Including an attachment",
+                "Reproducible builds",
+                "Troubleshooting",
+                "Uninstalling",
+                "Maintainer, support, and license",
+            ):
+                self.assertIn(required_section, shipped_manual)
+            self.assertIn(f"Version {package_version}", shipped_manual)
+            self.assertIn("# x-release-please-version", shipped_manual)
+            self.assertIn(
+                "https://github.com/nocona71/paperlessngx-latex/issues",
+                shipped_manual,
+            )
 
             manifest_result = subprocess.run(
                 ["l3build", "manifest"],
@@ -90,6 +150,8 @@ class Packaging(unittest.TestCase):
                         "doc/latex/paperlessngx/README.md",
                         "doc/latex/paperlessngx/LICENSE",
                         "doc/latex/paperlessngx/paperlessngx-doc.pdf",
+                        "doc/latex/paperlessngx/minimal.tex",
+                        "doc/latex/paperlessngx/manual-smoke.tex",
                     }.issubset(tds_files),
                     tds_files,
                 )

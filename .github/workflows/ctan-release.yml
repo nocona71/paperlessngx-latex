@@ -49,6 +49,11 @@ jobs:
             echo "Release tag does not contain a semantic version: $RELEASE_TAG" >&2
             exit 1
           fi
+          package_version="$(sed -E 's/[[:space:]]+# x-release-please-version$//' VERSION)"
+          if [[ "$package_version" != "$version" ]]; then
+            echo "VERSION does not match release tag $RELEASE_TAG" >&2
+            exit 1
+          fi
           echo "VERSION=$version" >>"$GITHUB_ENV"
 
       - name: Check release source

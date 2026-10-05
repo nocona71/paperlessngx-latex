@@ -8,6 +8,7 @@ supportdir = "support"
 sourcefiles = { "paperlessngx.sty" }
 installfiles = { "paperlessngx.sty" }
 typesetfiles = { "paperlessngx-doc.tex" }
+docfiles = { "examples/*.tex" }
 tdsdirs = { ["support/texmf"] = "" }
 
 checkengines = { "pdftex", "luatex", "xetex" }

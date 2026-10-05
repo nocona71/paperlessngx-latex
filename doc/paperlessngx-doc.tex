@@ -3,50 +3,110 @@
 \usepackage{hyperref}
 
 \title{The \texttt{paperlessngx} package}
-\author{Project contributors}
-\date{Development version}
+\author{\href{https://github.com/nocona71}{nocona71}}
+\date{Version 1.3.0} % # x-release-please-version
 
 \begin{document}
 \maketitle
 
-\section{Status}
+\section{Overview}
 
-The package supports exact Paperless file-version references and pins
-unversioned references in a source-adjacent lockfile.
+\texttt{paperlessngx} lets a LaTeX document include archived PDFs from
+Paperless-ngx by document ID. The build-time resolver uses the \texttt{pngx}
+command-line program to prepare local files before TeX runs. TeX itself reads
+only the prepared PDF and generated map: it performs no network access and
+does not require shell escape.
 
-\section{Goal}
+\section{Requirements and installation}
 
-\texttt{paperlessngx} will allow LaTeX documents to include PDFs stored in Paperless-ngx by document ID.
-The build-time resolver uses \texttt{pngx}; TeX reads only the locally
-downloaded PDF and generated mapping.
+Use a LaTeX distribution with \texttt{pdfpages}, \texttt{xparse}, and
+\texttt{latexmk}. Install \texttt{pngx} 0.11.1 or later and configure it with
+\texttt{pngx auth login}. Explicit file-version references require
+\texttt{pngx} 0.12.0 or later.
 
-\section{Usage}
-
-\begin{verbatim}
-\usepackage{paperlessngx}
-\paperlessattachment{1339}
-\paperlessattachment[pages=1-2]{1339}{1654}
-\end{verbatim}
-
-Install and configure \texttt{pngx} 0.11.1 or later and the package's TDS
-archive. Unversioned references use the current archived PDF; explicit file
-versions require \texttt{pngx} 0.12.0 or later. From the project directory, run
-the bootstrap once to create or extend the project's \texttt{latexmkrc}:
+Install the package's TDS archive using your TeX distribution's package
+manager. From each project directory, bootstrap the package's \texttt{latexmk}
+hook once:
 
 \begin{verbatim}
 perl "$(kpsewhich --format=texmfscripts paperlessngx-init)"
+\end{verbatim}
+
+The helper creates or extends the project's \texttt{latexmkrc}; it preserves
+other settings. Build the document with \texttt{latexmk}, not by calling a TeX
+engine directly:
+
+\begin{verbatim}
 latexmk document.tex
 \end{verbatim}
 
-If an attachment build reports that no local file was resolved, check that the
-project bootstrap ran successfully. The error help points to
-\texttt{paperlessngx-init}; the command above creates the project hook needed
-for the resolver to run before TeX.
+\section{Including an attachment}
 
-The resolver downloads attachments to the disposable \texttt{build/} directory
-before TeX runs and records pinned versions or PDF checksums in a persistent
-\texttt{*.paperless.lock} file next to the root source. TeX itself performs no
-network access and does not require shell escape.
+Load the package and use a Paperless document ID:
+
+\begin{verbatim}
+\usepackage{paperlessngx}
+
+\begin{document}
+\paperlessattachment{1339}
+\end{document}
+\end{verbatim}
+
+The optional first argument passes options to \texttt{pdfpages}. It defaults
+to \texttt{pages=-}, which includes every page:
+
+\begin{verbatim}
+\paperlessattachment[pages=1-2]{1339}
+\end{verbatim}
+
+To select an exact Paperless file version, provide the version ID as the
+second mandatory argument:
+
+\begin{verbatim}
+\paperlessattachment[pages=1-2]{1339}{1654}
+\end{verbatim}
+
+The project archive includes the \texttt{minimal.tex} and
+\texttt{manual-smoke.tex} source examples alongside the manual. The minimal
+example demonstrates the package command; the smoke-test example is for an
+opt-in build against a real Paperless instance.
+
+\section{Reproducible builds}
+
+The first build of an unversioned reference pins the current archived PDF in a
+source-adjacent \texttt{document.paperless.lock} file. The lockfile is
+persistent project metadata and should be kept with the TeX source. To refresh
+an unversioned reference, remove its entry from the lockfile before building
+again.
+
+Downloaded PDFs and the generated map are disposable build state. By default,
+they are stored below \texttt{build/}; do not commit them. A build using a
+custom output and auxiliary directory can pass matching paths, for example:
+
+\begin{verbatim}
+latexmk -outdir=artifacts -auxdir=artifacts document.tex
+\end{verbatim}
+
+Attachment builds are supported with pdfLaTeX, LuaLaTeX, and XeLaTeX. The
+resolver prepares the same local PDF for each engine, so no engine-specific
+network or process feature is needed.
+
+\section{Troubleshooting}
+
+\begin{description}
+\item[No local file was resolved.] Run the bootstrap command in the project
+directory, then invoke \texttt{latexmk} again. The resolver must run before
+TeX can include an attachment.
+\item[The resolver cannot find \texttt{pngx}.] Install \texttt{pngx} and make
+sure it is on \texttt{PATH}. Check its version with \texttt{pngx --version}.
+\item[Authentication or download failed.] Run \texttt{pngx auth status};
+confirm the configured Paperless-ngx server is reachable and the account can
+download the document.
+\item[An explicit version cannot be resolved.] Use \texttt{pngx} 0.12.0 or
+later and verify the document and file-version IDs.
+\item[PDF inclusion failed.] The archived file must be a valid PDF. Review the
+resolver diagnostics and confirm the selected Paperless file is not corrupt.
+\end{description}
 
 \section{Uninstalling}
 
@@ -65,6 +125,16 @@ safe to rerun. If the package has already been uninstalled, remove the managed
 block manually from each project. Documents that still use
 \texttt{paperlessngx} commands still require the package to compile.
 Source-adjacent lockfiles are persistent project metadata; generated maps and
-cached PDFs are disposable.
+cached PDFs are disposable. After cleaning project hooks, uninstall the package
+through the TeX distribution's package manager.
+
+\section{Maintainer, support, and license}
+
+The current maintainer is \href{https://github.com/nocona71}{nocona71}.
+Report problems through the
+\href{https://github.com/nocona71/paperlessngx-latex/issues}{project issue
+tracker}. This work is distributed under the LaTeX Project Public License,
+version 1.3c or (at your option) any later version. The complete, unmodified
+LPPL text is included in the \texttt{LICENSE} file.
 
 \end{document}
