@@ -98,6 +98,7 @@ class AttachmentIntegration(unittest.TestCase):
             fixture_pdf = self.build_fixture_pdf(fixture_dir)
 
             for engine, option in (
+                ("pdflatex", "-pdf"),
                 ("lualatex", "-lualatex"),
                 ("xelatex", "-xelatex"),
             ):
