@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.0 (2026-10-05)
+
+
+### Features
+
+* add CTAN packaging validation and update build scripts ([#18](https://github.com/nocona71/paperlessngx-latex/issues/18)) ([e59d5e0](https://github.com/nocona71/paperlessngx-latex/commit/e59d5e05af4c6421f6b38751b7dae0fcd81fc5d1)), closes [#12](https://github.com/nocona71/paperlessngx-latex/issues/12)
+* add release automation with Release Please for versioning and changelog management ([c8a1b67](https://github.com/nocona71/paperlessngx-latex/commit/c8a1b6739af787bca008316a0e7feec7a4d32868)), closes [#13](https://github.com/nocona71/paperlessngx-latex/issues/13)
+* define minimum pngx version and resolver process contract ([df26b30](https://github.com/nocona71/paperlessngx-latex/commit/df26b3011caac94a154fbda4692a8aaf11898892))
+* enhance attachment handling and output directory configuration ([f37f381](https://github.com/nocona71/paperlessngx-latex/commit/f37f3810b85ff92fa745c03053721e7215b3cb3a)), closes [#4](https://github.com/nocona71/paperlessngx-latex/issues/4)
+* enhance development environment setup and add manual smoke test documentation ([46369ee](https://github.com/nocona71/paperlessngx-latex/commit/46369ee8b75cf15719c929eb0957749a4c4358ac)), closes [#5](https://github.com/nocona71/paperlessngx-latex/issues/5)
+* enhance pngx fixture error handling for missing documents and download failures ([#16](https://github.com/nocona71/paperlessngx-latex/issues/16)) ([4a6cb28](https://github.com/nocona71/paperlessngx-latex/commit/4a6cb28fdf4cb6c458a9bffc342db60bdb6bfe44)), closes [#3](https://github.com/nocona71/paperlessngx-latex/issues/3)
+* enhance pngx integration with improved error handling and validation for document downloads ([#19](https://github.com/nocona71/paperlessngx-latex/issues/19)) ([83fdd99](https://github.com/nocona71/paperlessngx-latex/commit/83fdd99a00f3c87aa0a80dc4d3bc4c5cee98b9f3)), closes [#11](https://github.com/nocona71/paperlessngx-latex/issues/11)
+
+## Changelog
+
 All notable changes to this project will be documented here.
 
 ## Unreleased
