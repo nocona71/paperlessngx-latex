@@ -33,6 +33,8 @@ All notable changes to this project will be documented here.
 
 ## Unreleased
 
+- Add a de-bootstrap helper to remove project-local latexmk hooks before package
+  uninstall.
 - Keep project latexmk hooks harmless when the package configuration is
   uninstalled, and upgrade previously generated hooks on bootstrap reruns.
 - Add a packaged per-project bootstrap so installed users can build with
