@@ -13,10 +13,12 @@ The intended user-facing API is deliberately small:
 Hello.
 
 \paperlessattachment{1339}
+\paperlessattachment[pages=1-2]{1339}{1654}
 \end{document}
 ```
 
-The MVP resolves current documents through [`pngx`](https://github.com/lukasmalkmus/pngx), downloads them outside TeX, and includes them with `pdfpages`. Paperless file-version pinning is planned immediately after the MVP.
+Unversioned references are pinned to the current Paperless file version on
+their first build. A second argument selects an exact file version.
 
 ## Architecture
 
@@ -40,7 +42,10 @@ TeX itself must not access the network and must not require `--shell-escape`.
 
 ## Build an attachment
 
-Install `pngx` (version 0.11.1 or later) and configure it once with
+The resolver requires `pngx` 0.12.0 or later with file-version support
+([upstream support work](https://github.com/lukasmalkmus/pngx/issues/35)).
+That release is not yet published; until it is available, real Paperless builds
+cannot use this resolver version. Once installed, configure it with
 `pngx auth login`. From this repository checkout, run:
 
 ```sh
@@ -48,11 +53,18 @@ latexmk document.tex
 ```
 
 The included `latexmkrc` invokes the resolver before each TeX engine run. It
-downloads referenced documents to `build/paperlessngx-cache/`, writes the
-disposable `build/paperlessngx-map.tex` mapping, and lets `pdfpages` include the
-local PDFs. Neither TeX nor the LaTeX package contacts Paperless-ngx or invokes
-external programs. Re-run latexmk when you want to refresh attachments to their
-current Paperless versions.
+stores selected versions in the source-adjacent `document.paperless.lock` and
+downloads exact versions to
+`build/paperlessngx-cache/<document-id>/<version-id>.pdf`. The generated map
+and cache are disposable; the lockfile is persistent source metadata and
+should be archived with the TeX source. Rebuilds use the locked version even
+when Paperless has newer versions. To refresh an implicit reference, remove
+its entry from the lockfile before rebuilding. Neither TeX nor the LaTeX
+package contacts Paperless-ngx or invokes external programs.
+
+Use `\paperlessattachment[pages=-]{1339}` to include all pages from the pinned
+version, or `\paperlessattachment[pages=1-2]{1339}{1654}` to choose a specific
+version. The optional first argument remains reserved for `pdfpages` options.
 
 For a separate TeX project, copy this repository's `latexmkrc` into that
 project and set `PAPERLESSNGX_ROOT` to this checkout's path before running

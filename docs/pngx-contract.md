@@ -1,54 +1,94 @@
 # Resolver-to-pngx process contract
 
-The resolver uses `pngx` as the sole Paperless-ngx integration boundary. The
-minimum supported CLI version is **0.11.1**.
+The resolver uses `pngx` as the sole Paperless-ngx integration boundary. It
+requires **pngx 0.12.0 or later**, with Paperless document-version support.
+The version-aware commands require a Paperless-ngx 3.0.0 or later server.
+The `pngx` feature release is still pending upstream; the fixture tests cover
+the expected CLI contract, but a real Paperless build requires that release.
 
-## Invocation
+## Resolving unpinned references
 
-For each distinct document ID referenced by the TeX source, the resolver runs:
+For all distinct unpinned document IDs without lockfile entries, the resolver
+fetches version metadata in one process invocation:
 
 ```sh
-PNGX_JSON_ERRORS=true pngx documents download <document-id> \
-  --file build/paperlessngx-cache/<document-id>.pdf
+PNGX_JSON_ERRORS=true pngx documents versions 1339 1440 --output json
 ```
 
-The resolver checks `pngx --version` once per build that contains attachments
-and rejects versions older than 0.11.1. It invokes the download command once per
-distinct ID. The `--file` option is used only with one ID, as required by the
-CLI. The output path is relative to the build's working directory; an existing
-target is removed before download so a failed command cannot reuse stale bytes.
+The command returns a JSON array grouped by requested ID:
 
-`pngx` retains ownership of Paperless URL, credentials, authentication and HTTP
-behavior. Configure it separately with `pngx auth login` or its documented
-environment/configuration options.
+```json
+[
+  {
+    "document_id": 1339,
+    "versions": [
+      {
+        "id": 1654,
+        "checksum": "Paperless checksum",
+        "archive_checksum": "Paperless archive checksum",
+        "is_current": true
+      }
+    ]
+  }
+]
+```
 
-## Result and error handling
+The resolver selects the unique `is_current` version. `checksum` covers the
+original file and `archive_checksum` covers the OCR-processed archive; the
+archive checksum can be `null` when no archive exists. The resolver verifies
+the downloaded archived PDF against `archive_checksum`, falling back to
+`checksum` when the archive is absent. Checksums must be SHA-256 hex digests;
+unrecognized or malformed values fail closed. It fails if the response does
+not contain exactly one current version with an ID and valid checksums for
+every requested document. `pngx` owns the Paperless API and authentication
+details.
 
-- Exit status `0` is accepted only if the requested path exists and begins with
-  the `%PDF-` signature. A successful command with missing or invalid output
-  is a resolver error.
-- A nonzero `pngx` exit status is returned by the resolver. The resolver's
-  contextual message is added to stderr; the structured JSON error emitted by
-  `pngx` on stderr is passed through unchanged. `PNGX_JSON_ERRORS=true` enables
-  that machine-readable format, with `error` and `code` fields, without parsing
-  or duplicating `pngx`'s error taxonomy. The contextual message recommends
-  checking `pngx auth status`/`pngx auth login` and verifying access to the
-  requested document.
-- If `pngx` is unavailable, the resolver exits `127` and reports the required
-  version and `pngx auth login` setup.
-- An unparseable or failed version probe, or an unsupported old version, fails
-  before any document download is attempted.
-- A download must start with `%PDF-` and end with a PDF `%%EOF` marker (allowing
-  trailing PDF whitespace). Invalid or incomplete downloads are rejected before
-  a map is generated.
-- Explicit file-version arguments and lockfiles are not supported by the
-  current-document MVP. The resolver rejects numeric explicit-version syntax
-  before invoking `pngx`; the LaTeX package also reports an actionable package
-  error if such an argument reaches TeX.
-- If the generated map is missing or does not define a requested document, the
-  LaTeX package raises a `PackageError` that directs users to build with
-  `latexmk` and check the resolver setup.
+## Versioned download
 
-Successful downloads are mapped by document ID in the generated
-`build/paperlessngx-map.tex`; both the mapping and cached PDFs are disposable
-build output.
+Each missing/invalid cache entry is downloaded separately because `--file` is
+only supported for one document ID:
+
+```sh
+PNGX_JSON_ERRORS=true pngx documents download 1339 \
+  --version 1654 --file build/paperlessngx-cache/1339/1654.pdf
+```
+
+Without `--original`, `pngx` downloads the archived PDF, preserving the
+package's existing PDF-inclusion behavior. The resolver validates the PDF
+header and final `%%EOF` marker. It then writes a SHA-256 sidecar to detect
+local cache corruption. The Paperless archive checksum is compared with
+downloaded bytes; the original checksum is used only when Paperless reports no
+archive checksum and serves the original file instead.
+
+## Lockfile and cache
+
+An unversioned reference is pinned on first build in a source-adjacent
+`<root-name>.paperless.lock` JSON file. Version-2 entries contain the document
+ID, exact version ID, original checksum and archive checksum. The lockfile is
+persistent source metadata and should be version controlled or archived. A
+later build uses the locked version and never silently upgrades it.
+
+The disposable cache is keyed by document and version under the build
+directory. A cached PDF is reused only if it passes PDF validation and its
+sidecar digest matches. Missing or corrupt cache files are downloaded again
+using the locked version. Cache deletion does not remove or update the
+lockfile.
+
+Explicit syntax, for example `\paperlessattachment[pages=1-2]{1339}{1654}`,
+downloads the exact version and does not create or modify a lock entry.
+
+## Errors and incremental builds
+
+- The resolver checks the `pngx` version only when it needs to invoke `pngx`.
+  If every requested version has a valid local cache, a repeat build makes no
+  `pngx` calls.
+- `PNGX_JSON_ERRORS=true` passes structured `pngx` errors through on stderr.
+  Resolver context is added for version-list and download failures without
+  attempting to duplicate `pngx`'s error taxonomy.
+- A missing `pngx`, unparseable/failed version probe, malformed metadata or
+  unsupported CLI version fails explicitly; it never falls back to a current
+  unversioned download.
+- Missing or invalid PDFs are rejected before the generated map is replaced.
+- If the generated map is missing or does not define a requested document or
+  version, the LaTeX package raises a `PackageError` directing the user to
+  build with `latexmk`.

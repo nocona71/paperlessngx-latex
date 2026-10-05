@@ -36,6 +36,7 @@ class AttachmentIntegration(unittest.TestCase):
         environment["PAPERLESSNGX_FIXTURE_PDF"] = str(fixture_pdf)
         environment["PNGX_CALL_LOG"] = str(work / "pngx-calls")
         environment["PAPERLESSNGX_ROOT"] = str(root)
+        environment["PNGX_FIXTURE_VERSION"] = "0.12.0"
         return environment
 
     def run_latexmk(self, root, work, environment, *options):
@@ -57,13 +58,14 @@ class AttachmentIntegration(unittest.TestCase):
             set(calls),
             {
                 "version",
-                f"PNGX_JSON_ERRORS=true documents download 1339 --file "
-                f"{output_dir}/paperlessngx-cache/1339.pdf",
+                "PNGX_JSON_ERRORS=true documents versions 1690 --output json",
+                f"PNGX_JSON_ERRORS=true documents download 1690 --version 1654 "
+                f"--file {output_dir}/paperlessngx-cache/1690/1654.pdf",
             },
         )
         self.assertTrue((work / output_dir / "paperlessngx-map.tex").is_file())
         self.assertEqual(
-            (work / output_dir / "paperlessngx-cache/1339.pdf").read_bytes(),
+            (work / output_dir / "paperlessngx-cache/1690/1654.pdf").read_bytes(),
             fixture_pdf.read_bytes(),
         )
         text = subprocess.run(
@@ -122,6 +124,43 @@ class AttachmentIntegration(unittest.TestCase):
                     self.assert_attachment_was_included(
                         engine_work, "artifacts", fixture_pdf
                     )
+
+    def test_explicit_file_version_is_included_without_creating_lockfile(self):
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            fixture_dir = work / "fixture"
+            fixture_dir.mkdir()
+            fixture_pdf = self.build_fixture_pdf(fixture_dir)
+            (work / "attachment-integration.tex").write_text(
+                "\\documentclass{article}\n"
+                "\\usepackage{paperlessngx}\n"
+                "\\begin{document}\n"
+                "\\paperlessattachment[pages=-]{1690}{1654}\n"
+                "\\end{document}\n",
+                encoding="utf-8",
+            )
+            environment = self.build_environment(root, fixture_pdf, work)
+
+            self.run_latexmk(root, work, environment)
+
+            self.assertEqual(
+                (work / "pngx-calls").read_text(encoding="utf-8").splitlines(),
+                [
+                    "version",
+                    "PNGX_JSON_ERRORS=true documents versions 1690 --output json",
+                    "PNGX_JSON_ERRORS=true documents download 1690 --version 1654 "
+                    "--file build/paperlessngx-cache/1690/1654.pdf",
+                ],
+            )
+            self.assertFalse((work / "attachment-integration.paperless.lock").exists())
+            text = subprocess.run(
+                ["pdftotext", str(work / "build/attachment-integration.pdf"), "-"],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+            self.assertIn("Paperless attachment fixture content.", text)
 
     def test_document_without_references_skips_pngx_and_generated_mapping(self):
         root = Path(__file__).resolve().parents[1]

@@ -7,7 +7,7 @@ and need no Paperless server or credentials.
 ## Prerequisites
 
 - A reachable Paperless-ngx server.
-- `pngx` 0.11.1 or later on `PATH`.
+- `pngx` 0.12.0 or later on `PATH`, with version support.
 - A Paperless document ID that your account can download and whose archived
   document is a PDF.
 - The repository's LaTeX dependencies (`make check` can verify these).
@@ -38,9 +38,8 @@ Install the development copy of the LaTeX package into your TeX user tree:
 make install
 ```
 
-Edit [doc/examples/manual-smoke.tex](../doc/examples/manual-smoke.tex) and
-replace `1690` with the ID of a document accessible to the configured account.
-Then build using the repository's latexmk integration:
+Build [doc/examples/manual-smoke.tex](../doc/examples/manual-smoke.tex) using
+the repository's latexmk integration:
 
 ```sh
 PAPERLESSNGX_ROOT="$PWD" latexmk \
@@ -51,15 +50,17 @@ PAPERLESSNGX_ROOT="$PWD" latexmk \
 Open `build/smoke/manual-smoke.pdf`. It should contain the host text followed
 by the Paperless PDF. The downloaded document and transient mapping are in:
 
-- `build/smoke/paperlessngx-cache/<document-id>.pdf`
+- `build/smoke/paperlessngx-cache/<document-id>/<version-id>.pdf`
 - `build/smoke/paperlessngx-map.tex`
+- `doc/examples/manual-smoke.paperless.lock`
 
-These files are disposable. The document is downloaded again on the next build.
-Remove generated files with `make clean` when finished.
+The cache and mapping are disposable. The source-adjacent lockfile is
+persistent; keep or remove it as appropriate. A valid cache is reused on the
+next build. Remove generated files with `make clean` when finished.
 
 ## Troubleshooting
 
-- **`pngx` missing or too old:** install pngx 0.11.1 or later and ensure it is
+- **`pngx` missing or too old:** install pngx 0.12.0 or later and ensure it is
   on `PATH`; check with `pngx --version`.
 - **Authentication or server error:** run `pngx auth status`, then repeat
   `pngx auth login`. Confirm the server URL is reachable from this machine and

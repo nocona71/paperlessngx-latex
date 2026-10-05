@@ -1,6 +1,6 @@
 # 0004: Pin implicit document references in a source-adjacent lockfile
 
-- Status: Accepted
+- Status: Implemented
 - Date: 2026-10-04
 
 ## Context
@@ -11,18 +11,19 @@ LaTeX source must not silently attach different content.
 
 ## Decision
 
-After version-aware support exists, an implicit document reference resolves the
-current Paperless file version once and records at least the document ID,
-version ID and checksum in a source-adjacent lockfile such as:
+An implicit document reference resolves the current Paperless file version once
+and records the document ID, version ID, original checksum and archive
+checksum in a source-adjacent version-2 JSON lockfile such as:
 
 ```text
 brief.paperless.lock
 ```
 
-An explicit version reference bypasses implicit version selection.
+An explicit version reference bypasses implicit version selection and lockfile
+updates.
 
 ## Consequences
 
 The lockfile is persistent source metadata and should normally be archived or
-version controlled. Locking is intentionally deferred until after the P0
-end-to-end MVP, which initially uses current documents only.
+version controlled. The build cache remains disposable and is keyed by
+document/version; it cannot change the selected Paperless file version.

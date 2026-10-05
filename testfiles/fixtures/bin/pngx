@@ -5,12 +5,57 @@ if [[ $# -eq 1 && "$1" == --version ]]; then
   if [[ -n "${PNGX_CALL_LOG:-}" ]]; then
     printf 'version\n' >>"$PNGX_CALL_LOG"
   fi
-  printf 'pngx %s\n' "${PNGX_FIXTURE_VERSION:-0.11.1}"
+  printf 'pngx %s\n' "${PNGX_FIXTURE_VERSION:-0.12.0}"
   exit 0
 fi
 
-if [[ $# -ne 5 || "$1" != documents || "$2" != download || "$4" != --file ]]; then
-  echo "fixture pngx: expected documents download <id> --file <path>" >&2
+if [[ $# -ge 3 && "$1" == documents && "$2" == versions ]]; then
+  shift 2
+  document_ids=()
+  while [[ $# -gt 0 && "$1" != --output ]]; do
+    document_ids+=("$1")
+    shift
+  done
+  if [[ $# -ne 2 || "$1" != --output || "$2" != json ]]; then
+    echo "fixture pngx: expected documents versions <ids...> --output json" >&2
+    exit 64
+  fi
+  if [[ -n "${PNGX_CALL_LOG:-}" ]]; then
+    printf 'PNGX_JSON_ERRORS=%s documents versions %s --output json\n' \
+      "${PNGX_JSON_ERRORS:-}" "${document_ids[*]}" >>"$PNGX_CALL_LOG"
+  fi
+  if [[ "${PNGX_FIXTURE_MODE:-}" == missing-document ]]; then
+    echo '{"error":"Document not found","code":"not_found"}' >&2
+    exit 3
+  fi
+  if [[ "${PNGX_FIXTURE_MODE:-}" == versions-failure ]]; then
+    echo '{"error":"Connection failed","code":"network_error"}' >&2
+    exit 4
+  fi
+  if [[ -n "${PNGX_FIXTURE_VERSIONS_JSON:-}" ]]; then
+    printf '%s\n' "$PNGX_FIXTURE_VERSIONS_JSON"
+    exit 0
+  fi
+  checksum="$(sha256sum "$PAPERLESSNGX_FIXTURE_PDF" | cut -d ' ' -f 1)"
+  checksum="${PNGX_FIXTURE_CHECKSUM:-$checksum}"
+  printf '['
+  separator=''
+  for document_id in "${document_ids[@]}"; do
+    if [[ "$document_id" != 1690 && "$document_id" != 1440 ]]; then
+      echo "fixture pngx: unexpected document ID $document_id" >&2
+      exit 64
+    fi
+    printf '%s{"document_id":%s,"versions":[{"id":%s,"checksum":"%s","archive_checksum":"%s","is_current":true}]}' \
+      "$separator" "$document_id" "${PNGX_FIXTURE_VERSION_ID:-1654}" "$checksum" "$checksum"
+    separator=','
+  done
+  printf ']\n'
+  exit 0
+fi
+
+if [[ $# -ne 7 || "$1" != documents || "$2" != download \
+      || "$4" != --version || "$6" != --file ]]; then
+  echo "fixture pngx: expected documents download <id> --version <version> --file <path>" >&2
   exit 64
 fi
 
@@ -18,45 +63,33 @@ if [[ -n "${PNGX_CALL_LOG:-}" ]]; then
   printf 'PNGX_JSON_ERRORS=%s %s\n' "${PNGX_JSON_ERRORS:-}" "$*" >>"$PNGX_CALL_LOG"
 fi
 
-if [[ "$3" != 1339 || -z "${PAPERLESSNGX_FIXTURE_PDF:-}" ]]; then
+if [[ ( "$3" != 1690 && "$3" != 1440 ) || -z "${PAPERLESSNGX_FIXTURE_PDF:-}" ]]; then
   echo "fixture pngx: unexpected document ID or missing PDF fixture" >&2
   exit 64
 fi
 
 if [[ "${PNGX_FIXTURE_MODE:-}" == missing-document ]]; then
-  if [[ "${PNGX_JSON_ERRORS:-}" != true ]]; then
-    echo "fixture pngx: structured errors were not enabled" >&2
-    exit 64
-  fi
   echo '{"error":"Document not found","code":"not_found"}' >&2
   exit 3
 fi
 
 if [[ "${PNGX_FIXTURE_MODE:-}" == download-failure ]]; then
-  if [[ "${PNGX_JSON_ERRORS:-}" != true ]]; then
-    echo "fixture pngx: structured errors were not enabled" >&2
-    exit 64
-  fi
   echo '{"error":"Connection failed","code":"network_error"}' >&2
   exit 4
 fi
 
 if [[ "${PNGX_FIXTURE_MODE:-}" == auth-failure ]]; then
-  if [[ "${PNGX_JSON_ERRORS:-}" != true ]]; then
-    echo "fixture pngx: structured errors were not enabled" >&2
-    exit 64
-  fi
   echo '{"error":"Authentication required","code":"unauthorized"}' >&2
   exit 5
 fi
 
 if [[ "${PNGX_FIXTURE_MODE:-}" == invalid-pdf ]]; then
-  echo "not a PDF" >"$5"
+  echo "not a PDF" >"$7"
   exit 0
 fi
 
 if [[ "${PNGX_FIXTURE_MODE:-}" == incomplete-pdf ]]; then
-  printf '%%PDF-1.4\ntruncated file\n' >"$5"
+  printf '%%PDF-1.4\ntruncated file\n' >"$7"
   exit 0
 fi
 
@@ -64,4 +97,9 @@ if [[ "${PNGX_FIXTURE_MODE:-}" == no-output ]]; then
   exit 0
 fi
 
-cp "$PAPERLESSNGX_FIXTURE_PDF" "$5"
+if [[ "$5" != "${PNGX_FIXTURE_VERSION_ID:-1654}" ]]; then
+  echo '{"error":"File version not found","code":"not_found"}' >&2
+  exit 3
+fi
+
+cp "$PAPERLESSNGX_FIXTURE_PDF" "$7"

@@ -4,6 +4,8 @@ All notable changes to this project will be documented here.
 
 ## Unreleased
 
+- Add explicit Paperless file-version attachments, implicit source-adjacent
+  version lockfiles and integrity-checked version-keyed cache reuse.
 - Add release automation via conventional commits + Release Please for versioning,
   changelog generation and GitHub tag/release management.
 - Implement current-document attachment resolution through `pngx` and `latexmk`,
