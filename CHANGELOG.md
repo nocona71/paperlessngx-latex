@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/nocona71/paperlessngx-latex/compare/paperlessngx-v1.4.0...paperlessngx-v1.5.0) (2026-10-05)
+
+
+### Features
+
+* implement end-to-end testing for Paperless-ngx integration and enhance development environment ([#32](https://github.com/nocona71/paperlessngx-latex/issues/32)) ([680e6bf](https://github.com/nocona71/paperlessngx-latex/commit/680e6bf0335fa3e89755d75d15fea3cda979ead7)), closes [#29](https://github.com/nocona71/paperlessngx-latex/issues/29)
+
 ## [1.4.0](https://github.com/nocona71/paperlessngx-latex/compare/paperlessngx-v1.3.0...paperlessngx-v1.4.0) (2026-10-05)
 
 
