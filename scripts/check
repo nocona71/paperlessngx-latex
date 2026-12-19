@@ -12,6 +12,7 @@ python3 testfiles/test_devcontainer.py
 python3 testfiles/test_attachment_integration.py
 python3 testfiles/test_e2e_seed.py
 python3 testfiles/test_pngx_contract.py
+python3 testfiles/test_demo.py
 
 shopt -s nullglob
 regression_tests=(testfiles/*.lvt)

@@ -1,4 +1,4 @@
-.PHONY: check test smoke e2e doc package install clean bootstrap-issues publish-bootstrap
+.PHONY: check test smoke e2e demo doc package install clean bootstrap-issues publish-bootstrap
 
 check:
 	./scripts/check
@@ -11,6 +11,9 @@ smoke:
 
 e2e:
 	python3 testfiles/e2e/test_real_paperless.py
+
+demo:
+	./scripts/demo
 
 doc:
 	./scripts/run-l3build doc

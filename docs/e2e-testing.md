@@ -74,6 +74,19 @@ docker compose -f .devcontainer/compose.yml down --volumes
 
 This deletes all Paperless data in those volumes, not just E2E fixtures.
 
+## Demo
+
+`make demo` (`scripts/demo`) reuses the `broker` and `paperless` services from
+`.devcontainer/compose.yml` under a separate Compose project,
+`paperlessngx-demo`, so its volumes never mix with the development or E2E
+stack. It uploads `demo/invoice.tex` as a PDF with the same seeding helper the
+E2E test uses, builds `demo/report.tex.in` with the document ID filled in, and
+removes the stack with `down --volumes` on exit unless `KEEP=1` is set. `pngx`
+runs with an empty `XDG_CONFIG_HOME` plus `PNGX_URL`/`PNGX_TOKEN`, so a
+developer's real `pngx` configuration is never used. `testfiles/test_demo.py`
+builds the same demo documents offline through the fake `pngx` as part of
+`make check`.
+
 ## CI
 
 Pull requests run `make check` and build the documentation first. Only after
