@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Run the paperlessngx workflow end to end against a throwaway Paperless-ngx.
+#
+# Starts an isolated Paperless/Redis stack (Docker Compose project
+# "paperlessngx-demo"), uploads a sample invoice, builds a LaTeX report that
+# attaches it through pngx, and removes the stack and its volumes again.
+# pngx is pointed at the demo server only; any existing pngx configuration is
+# ignored. The finished PDF is copied to build/demo/report.pdf.
+#
+# Environment:
+#   PAPERLESS_PORT  host port for the demo server (default 8000)
+#   KEEP=1          leave the demo server running afterwards
+#   DEMO_PAUSE      seconds to pause between steps, for recordings (default 0)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root="$PWD"
+
+port="${PAPERLESS_PORT:-8000}"
+pause="${DEMO_PAUSE:-0}"
+project=paperlessngx-demo
+compose=(docker compose -p "$project" -f .devcontainer/compose.yml)
+work="$root/build/demo"
+url="http://localhost:$port"
+
+if [[ -t 1 ]]; then
+  bold=$'\e[1m' green=$'\e[32m' dim=$'\e[2m' reset=$'\e[0m'
+else
+  bold='' green='' dim='' reset=''
+fi
+step() { sleep "$pause"; printf '\n%s==> %s%s\n' "$bold$green" "$*" "$reset"; }
+show() { printf '%s$ %s%s\n' "$dim" "$*" "$reset"; }
+die() { printf 'demo: %s\n' "$*" >&2; exit 1; }
+
+for tool in docker pngx latexmk pdflatex pdftotext python3; do
+  command -v "$tool" >/dev/null || die "$tool is required but was not found on PATH"
+done
+if (echo >"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+  die "port $port is already in use; set PAPERLESS_PORT to a free port"
+fi
+
+teardown() {
+  if [[ "${KEEP:-}" == 1 ]]; then
+    printf '\nDemo server left running at %s (user paperless, password paperless-test-password).\n' "$url"
+    printf 'Stop it with: %s down --volumes\n' "${compose[*]}"
+  else
+    step "Removing the demo Paperless-ngx server and its data"
+    "${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
+  fi
+}
+
+rm -rf "$work"
+mkdir -p "$work/invoice" "$work/project" "$work/pngx-config"
+
+step "Starting a throwaway Paperless-ngx server at $url"
+"${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
+trap teardown EXIT
+printf 'Waiting for the containers to become healthy (about a minute)...\n'
+if ! PAPERLESS_PORT="$port" "${compose[@]}" up --detach --wait --quiet-pull \
+    broker paperless >"$work/compose.log" 2>&1; then
+  cat "$work/compose.log" >&2
+  die "the demo Paperless-ngx server did not start"
+fi
+printf 'Paperless-ngx is running.\n'
+
+step "Uploading a sample invoice to Paperless-ngx"
+pdflatex -interaction=batchmode -halt-on-error -output-directory "$work/invoice" \
+  demo/invoice.tex >/dev/null
+read -r invoice_id token < <(
+  python3 - "$url" "$work/invoice/invoice.pdf" <<'PY'
+import contextlib, sys
+sys.path.insert(0, "testfiles/e2e")
+from seed_paperless import seed_document
+with contextlib.redirect_stdout(sys.stderr):
+    document_id, token = seed_document(
+        sys.argv[1], "paperless", "paperless-test-password", sys.argv[2],
+        title="Invoice 2026-0815 Example Supplies",
+    )
+print(document_id, token)
+PY
+)
+printf 'Paperless stored the invoice as document %s%s%s.\n' "$bold" "$invoice_id" "$reset"
+
+step "Writing report.tex, which attaches document $invoice_id"
+sed "s/@INVOICE_ID@/$invoice_id/g" demo/report.tex.in >"$work/project/report.tex"
+cp latexmkrc "$work/project/latexmkrc"
+show "grep paperless report.tex"
+grep -n 'paperless' "$work/project/report.tex"
+
+step "Building with latexmk: pngx downloads the PDF, then LaTeX includes it"
+show "latexmk report.tex"
+(
+  cd "$work/project"
+  export PAPERLESSNGX_ROOT="$root"
+  export TEXINPUTS="$root/tex:${TEXINPUTS:-}"
+  export XDG_CONFIG_HOME="$work/pngx-config"
+  export PNGX_URL="$url" PNGX_TOKEN="$token"
+  if ! latexmk -interaction=nonstopmode report.tex >latexmk.out 2>&1; then
+    tail -n 30 latexmk.out >&2
+    die "latexmk failed; full output in $work/project/latexmk.out"
+  fi
+)
+printf 'Build finished.\n'
+
+step "Result"
+show "cat report.paperless.lock"
+cat "$work/project/report.paperless.lock"
+show "ls build/paperlessngx-cache/$invoice_id"
+ls "$work/project/build/paperlessngx-cache/$invoice_id"
+cp "$work/project/build/report.pdf" "$work/report.pdf"
+pages="$(pdfinfo "$work/report.pdf" | awk '/^Pages:/ {print $2}')"
+if ! pdftotext "$work/report.pdf" - | grep -q 'Example Supplies Ltd'; then
+  die "the built PDF does not contain the attached invoice"
+fi
+printf '\n%s%s%s: %s pages, report plus the attached Paperless invoice.\n' \
+  "$bold" "build/demo/report.pdf" "$reset" "$pages"

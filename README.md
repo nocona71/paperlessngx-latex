@@ -29,6 +29,33 @@ Hello.
 Unversioned references are pinned to the current Paperless file version on
 their first build. A second argument selects an exact file version.
 
+## See it in action
+
+![Find a document's ID in Paperless-ngx, reference it with
+\paperlessattachment{4} in a LaTeX file, build with latexmk, and get a PDF with
+the Paperless document attached](docs/media/paperlessngx-demo.gif)
+
+Recorded with real applications against a throwaway Paperless-ngx server; all
+documents are fictional. Full-quality version:
+[docs/media/paperlessngx-demo.mp4](docs/media/paperlessngx-demo.mp4).
+
+## Try it without your own Paperless-ngx
+
+With Docker, `pngx` and a TeX distribution installed, run from a checkout of
+this repository:
+
+```sh
+make demo
+```
+
+The demo starts a throwaway Paperless-ngx server on `localhost:8000`, uploads
+a sample invoice, and builds a short LaTeX report that attaches it with
+`\paperlessattachment`. The result is `build/demo/report.pdf`. The server and
+its data are removed afterwards; `KEEP=1 make demo` leaves it running so you
+can browse it (user `paperless`, password `paperless-test-password`), and
+`PAPERLESS_PORT` selects another port. The demo points `pngx` at the demo
+server only and never reads or changes your own `pngx` configuration.
+
 ## Architecture
 
 ```text
@@ -226,6 +253,7 @@ Useful commands:
 make check
 make test
 make e2e
+make demo
 make doc
 make package
 make clean

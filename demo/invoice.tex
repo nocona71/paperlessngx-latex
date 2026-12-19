@@ -1,0 +1,44 @@
+% Sample "scanned" document for `make demo`. The demo uploads the PDF built
+% from this file to a throwaway Paperless-ngx instance. All names, addresses
+% and amounts are fictional.
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{array}
+\pagestyle{empty}
+\definecolor{accent}{HTML}{17541F}
+\begin{document}
+\noindent
+{\color{accent}\rule{\linewidth}{2pt}}\par\medskip
+\noindent
+{\Large\bfseries\color{accent} Example Supplies Ltd.}\hfill
+{\Large\bfseries INVOICE}\par
+\noindent
+{\small 1 Sample Street $\cdot$ Exampletown}\hfill
+{\small No.\ 2026-0815 $\cdot$ 15 December 2026}\par
+\bigskip\bigskip
+
+\noindent
+Bill to: Demo Customer\par
+\bigskip
+
+\noindent
+\begin{tabular}{@{}p{0.62\linewidth}>{\raggedleft\arraybackslash}p{0.1\linewidth}>{\raggedleft\arraybackslash}p{0.18\linewidth}@{}}
+\hline
+\bfseries Item & \bfseries Qty & \bfseries Amount \\
+\hline
+Document scanner, duplex & 1 & 289.00 \\
+Archive storage box & 4 & 36.00 \\
+Shipping & 1 & 6.90 \\
+\hline
+\multicolumn{2}{@{}r}{\bfseries Total (EUR)} & \bfseries 331.90 \\
+\hline
+\end{tabular}
+\vfill
+
+\noindent
+{\small\color{gray} This document was stored in Paperless-ngx and attached to
+a LaTeX report by the \texttt{paperlessngx} package.}
+\end{document}

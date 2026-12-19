@@ -67,9 +67,10 @@ def wait_for_paperless(base_url, timeout):
     raise RuntimeError(f"Paperless API did not become ready at {base_url}") from last_error
 
 
-def seed_document(base_url, username, password, pdf_path, timeout=300):
+def seed_document(base_url, username, password, pdf_path, timeout=300, title=None):
     pdf_path = Path(pdf_path)
-    title = f"paperlessngx-e2e-{uuid.uuid4().hex}"
+    if title is None:
+        title = f"paperlessngx-e2e-{uuid.uuid4().hex}"
     deadline = time.monotonic() + timeout
     wait_for_paperless(base_url, max(0, deadline - time.monotonic()))
     print("Requesting a Paperless API token...", flush=True)
