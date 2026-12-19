@@ -8,10 +8,17 @@
 [![pngx](https://img.shields.io/badge/pngx-%E2%89%A5%200.11.1-orange)](https://github.com/lukasmalkmus/pngx)
 [![Paperless-ngx](https://img.shields.io/badge/Paperless--ngx-integration-17541f)](https://docs.paperless-ngx.com/)
 
-A LaTeX/CTAN package for attaching documents stored in Paperless-ngx.
+A LaTeX package for attaching documents stored in Paperless-ngx.
 
-> Status: preparing the first CTAN submission. CTAN upload and acceptance
-> verification are maintainer actions.
+> [!CAUTION]
+> **Deprecated.** This package is superseded by
+> [pdfannex-paperless](https://github.com/nocona71/pdfannex-paperless), a
+> Paperless-ngx source adapter for [pdfannex](https://github.com/nocona71/pdfannex).
+> pdfannex adds a list of annexes, cross references, bookmarks and one lock for
+> local and Paperless PDFs. `paperlessngx` keeps working for existing documents
+> but gets no new features. To move a document, follow the
+> [migration guide](https://github.com/nocona71/pdfannex-paperless/blob/main/docs/migration.md).
+> Neither package is available on CTAN; both are CTAN ready.
 
 The intended user-facing API is deliberately small:
 
