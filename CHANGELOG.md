@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.0](https://github.com/nocona71/paperlessngx-latex/compare/paperlessngx-v1.5.0...paperlessngx-v1.6.0) (2026-12-19)
+
+
+### Features
+
+* add make demo against a throwaway Paperless-ngx server ([82162f3](https://github.com/nocona71/paperlessngx-latex/commit/82162f34a95c3b2ceebf75e4f0e37a9dbb136f2a))
+* add make demo and a real-use demo video ([5eaa05c](https://github.com/nocona71/paperlessngx-latex/commit/5eaa05c03f98d539b0e9de10b9ef3c3442553c8f))
+
 ## [1.5.0](https://github.com/nocona71/paperlessngx-latex/compare/paperlessngx-v1.4.0...paperlessngx-v1.5.0) (2026-10-05)
 
 
