@@ -29,6 +29,16 @@ Hello.
 Unversioned references are pinned to the current Paperless file version on
 their first build. A second argument selects an exact file version.
 
+## See it in action
+
+![Find a document's ID in Paperless-ngx, reference it with
+\paperlessattachment{4} in a LaTeX file, build with latexmk, and get a PDF with
+the Paperless document attached](docs/media/paperlessngx-demo.gif)
+
+Recorded with real applications against a throwaway Paperless-ngx server; all
+documents are fictional. Full-quality version:
+[docs/media/paperlessngx-demo.mp4](docs/media/paperlessngx-demo.mp4).
+
 ## Try it without your own Paperless-ngx
 
 With Docker, `pngx` and a TeX distribution installed, run from a checkout of
