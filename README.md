@@ -72,6 +72,12 @@ After that, build normally:
 latexmk document.tex
 ```
 
+The finished PDF is written to `build/document.pdf`, not next to
+`document.tex`: the package's `latexmk` configuration sets both the output and
+auxiliary directory to `build/`, where the generated map and PDF cache also
+live. Point your PDF viewer or editor preview at `build/document.pdf`; use
+`-outdir`/`-auxdir` (see below) to choose a different directory.
+
 ### If you ran `latexmk` before bootstrapping
 
 An attachment build may report that no local file was resolved and that

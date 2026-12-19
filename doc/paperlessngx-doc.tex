@@ -40,6 +40,12 @@ engine directly:
 latexmk document.tex
 \end{verbatim}
 
+The package's \texttt{latexmk} configuration sets the output and auxiliary
+directory to \texttt{build/}, so the finished PDF is
+\texttt{build/document.pdf}, not a file next to \texttt{document.tex}. Point
+your PDF viewer or editor preview there, or choose another directory as
+described in section~\ref{sec:reproducible}.
+
 \section{Including an attachment}
 
 Load the package and use a Paperless document ID:
@@ -71,7 +77,7 @@ The project archive includes the \texttt{minimal.tex} and
 example demonstrates the package command; the smoke-test example is for an
 opt-in build against a real Paperless instance.
 
-\section{Reproducible builds}
+\section{Reproducible builds}\label{sec:reproducible}
 
 The first build of an unversioned reference pins the current archived PDF in a
 source-adjacent \texttt{document.paperless.lock} file. The lockfile is
