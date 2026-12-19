@@ -1,5 +1,13 @@
 # paperlessngx
 
+[![CI](https://github.com/nocona71/paperlessngx-latex/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nocona71/paperlessngx-latex/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnocona71%2Fpaperlessngx-latex%2Fmain%2F.release-please-manifest.json&query=%24%5B'.'%5D&label=version&prefix=v&color=blue)](https://github.com/nocona71/paperlessngx-latex/releases/latest)
+[![License: LPPL 1.3c](https://img.shields.io/badge/license-LPPL%201.3c-green)](LICENSE)
+[![Engines](https://img.shields.io/badge/engines-pdfLaTeX%20%7C%20LuaLaTeX%20%7C%20XeLaTeX-informational)](#build-an-attachment)
+[![No shell-escape](https://img.shields.io/badge/shell--escape-not%20required-success)](#architecture)
+[![pngx](https://img.shields.io/badge/pngx-%E2%89%A5%200.11.1-orange)](https://github.com/lukasmalkmus/pngx)
+[![Paperless-ngx](https://img.shields.io/badge/Paperless--ngx-integration-17541f)](https://docs.paperless-ngx.com/)
+
 A LaTeX/CTAN package for attaching documents stored in Paperless-ngx.
 
 > Status: preparing the first CTAN submission. CTAN upload and acceptance
