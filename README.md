@@ -221,6 +221,15 @@ make clean
 verifies its contents, TDS installation layout, and installed-package smoke
 test.
 
+`make test` runs the l3build regression tests (`testfiles/*.lvt`) with
+pdfLaTeX, LuaLaTeX and XeLaTeX; `make check` runs them too. They cover the TeX
+layer alone: how `\paperlessattachment` looks up files in the generated map,
+passes `pdfpages` options through, and reports missing entries or invalid
+version IDs. `\includepdf` is replaced by a logging stub and the map comes
+from `testfiles/support/paperlessngx-map.tex`, so no PDF or `pngx` is needed.
+After an intentional output change, regenerate the expected logs with
+`l3build save <test-name>` and review the `.tlg` diff.
+
 `make package` writes the CTAN archive to `build/paperlessngx-ctan.zip`.
 
 One-time project bootstrap after creating the GitHub repository:

@@ -1,0 +1,58 @@
+This is a generated file for the l3build validation system.
+Don't change this file in any respect.
+============================================================
+TEST 1: unknown document ID
+============================================================
+! Package paperlessngx Error: No local file was resolved for Paperless document 9999.
+(paperlessngx)                The generated paperlessngx-map.tex may be missing or stale.
+(paperlessngx)                If not bootstrapped, run this helper in the project directory:
+(paperlessngx)                paperlessngx-init.
+See the paperlessngx package documentation for explanation.
+Type  H <return>  for immediate help.
+ ...                                              
+l. ...}
+See the package README section "Build an attachment" for the bootstrap command.
+============================================================
+============================================================
+TEST 2: unknown version does not fall back to the current file
+============================================================
+! Package paperlessngx Error: No local file was resolved for Paperless document 4242 version 78.
+(paperlessngx)                The generated paperlessngx-map.tex may be missing or stale.
+(paperlessngx)                If not bootstrapped, run this helper in the project directory:
+(paperlessngx)                paperlessngx-init.
+See the paperlessngx package documentation for explanation.
+Type  H <return>  for immediate help.
+ ...                                              
+l. ...}
+See the package README section "Build an attachment" for the bootstrap command.
+============================================================
+============================================================
+TEST 3: non-numeric version ID
+============================================================
+! Package paperlessngx Error: Invalid Paperless file-version ID 'abc'.
+See the paperlessngx package documentation for explanation.
+Type  H <return>  for immediate help.
+ ...                                              
+l. ...}
+Use a numeric version ID as the second argument.
+============================================================
+============================================================
+TEST 4: partially numeric version ID
+============================================================
+! Package paperlessngx Error: Invalid Paperless file-version ID '12a'.
+See the paperlessngx package documentation for explanation.
+Type  H <return>  for immediate help.
+ ...                                              
+l. ...}
+Use a numeric version ID as the second argument.
+============================================================
+============================================================
+TEST 5: empty version ID
+============================================================
+! Package paperlessngx Error: Invalid Paperless file-version ID ''.
+See the paperlessngx package documentation for explanation.
+Type  H <return>  for immediate help.
+ ...                                              
+l. ...}
+Use a numeric version ID as the second argument.
+============================================================

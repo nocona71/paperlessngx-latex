@@ -1,0 +1,32 @@
+This is a generated file for the l3build validation system.
+Don't change this file in any respect.
+============================================================
+TEST 1: unversioned reference uses map and default pages=-
+============================================================
+includepdf: [pages=-] {build/paperlessngx-cache/4242/current.pdf}
+============================================================
+============================================================
+TEST 2: pdfpages options are passed through unchanged
+============================================================
+includepdf: [pages={1-2,4},landscape] {build/paperlessngx-cache/4242/current.pdf}
+============================================================
+============================================================
+TEST 3: empty optional argument overrides the default
+============================================================
+includepdf: [] {build/paperlessngx-cache/4242/current.pdf}
+============================================================
+============================================================
+TEST 4: explicit version uses the versioned map entry
+============================================================
+includepdf: [pages=-] {build/paperlessngx-cache/4242/77.pdf}
+============================================================
+============================================================
+TEST 5: explicit version with pdfpages options
+============================================================
+includepdf: [pages=2] {build/paperlessngx-cache/4242/77.pdf}
+============================================================
+============================================================
+TEST 6: entries defined after loading are honoured
+============================================================
+includepdf: [pages=-] {late/5150.pdf}
+============================================================

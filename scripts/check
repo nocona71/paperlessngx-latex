@@ -13,5 +13,14 @@ python3 testfiles/test_attachment_integration.py
 python3 testfiles/test_e2e_seed.py
 python3 testfiles/test_pngx_contract.py
 
+shopt -s nullglob
+regression_tests=(testfiles/*.lvt)
+shopt -u nullglob
+if [[ ${#regression_tests[@]} -eq 0 ]]; then
+  echo "check: no l3build regression tests (testfiles/*.lvt) found" >&2
+  exit 1
+fi
+l3build check
+
 python3 testfiles/test_packaging.py
 ./scripts/smoke-tex

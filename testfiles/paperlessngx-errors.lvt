@@ -1,0 +1,30 @@
+% Error reporting of \paperlessattachment when the map has no entry or the
+% file-version argument is invalid. No PDF is ever included.
+\input{regression-test}
+\documentclass{article}
+\usepackage{paperlessngx}
+\renewcommand*\includepdf[2][]{\TYPE{includepdf: [#1] {#2}}}
+\begin{document}
+\START
+
+\TEST{unknown document ID}{
+  \paperlessattachment{9999}
+}
+
+\TEST{unknown version does not fall back to the current file}{
+  \paperlessattachment{4242}{78}
+}
+
+\TEST{non-numeric version ID}{
+  \paperlessattachment{4242}{abc}
+}
+
+\TEST{partially numeric version ID}{
+  \paperlessattachment{4242}{12a}
+}
+
+\TEST{empty version ID}{
+  \paperlessattachment{4242}{}
+}
+
+\END

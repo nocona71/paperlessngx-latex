@@ -1,0 +1,36 @@
+% Resolution of \paperlessattachment through the generated map.
+% \includepdf is replaced so the test records exactly which local file and
+% pdfpages options the package selects, independent of any real PDF.
+\input{regression-test}
+\documentclass{article}
+\usepackage{paperlessngx}
+\renewcommand*\includepdf[2][]{\TYPE{includepdf: [#1] {#2}}}
+\begin{document}
+\START
+
+\TEST{unversioned reference uses map and default pages=-}{
+  \paperlessattachment{4242}
+}
+
+\TEST{pdfpages options are passed through unchanged}{
+  \paperlessattachment[pages={1-2,4},landscape]{4242}
+}
+
+\TEST{empty optional argument overrides the default}{
+  \paperlessattachment[]{4242}
+}
+
+\TEST{explicit version uses the versioned map entry}{
+  \paperlessattachment{4242}{77}
+}
+
+\TEST{explicit version with pdfpages options}{
+  \paperlessattachment[pages=2]{4242}{77}
+}
+
+\TEST{entries defined after loading are honoured}{
+  \expandafter\def\csname paperlessngx.file.5150\endcsname{late/5150.pdf}
+  \paperlessattachment{5150}
+}
+
+\END
